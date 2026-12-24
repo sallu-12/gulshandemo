@@ -135,12 +135,13 @@ function seedShopSettings_(ss, folders) {
   try { webAppUrl = ScriptApp.getService().getUrl() || ''; } catch (e) { webAppUrl = ''; }
 
   const defaults = [
-    ['ShopName', 'Gulshan Steel Furnitures'],
-    ['ShopNameHI', 'गुलशन स्टील फर्नीचर्स'],
-    ['ShopTagline', 'Rolling Shutters • Main Gates • Window Grills • Steel Almirah • PEB Sheds (Since 2018)'],
-    ['ShopAddress', 'Plot No-1, Subhan Nagar, Netaji Nagar, Old Pardi Naka, Nagpur - 440035, Maharashtra'],
-    ['ShopPhone', '+91 79490 82717'],
-    ['ShopWhatsApp', '917949082717'],
+    ['ShopName', 'Gulshan Steel Furniture'],
+    ['ShopNameHI', 'गुलशन स्टील फर्नीचर'],
+    ['ShopTagline', 'Rolling Shutter • Desert & Duct Cooler • Almirah & Office Table • Sheds • All Type Grill & Gate'],
+    ['ShopAddress', 'B 52-53, Netaji Nagar, Pardi Naka, Bhandara Road, Nagpur - 440035'],
+    ['ShopPhone', '+91 93265 53681'],
+    ['ShopWhatsApp', '919326553681'],
+    ['ShopEmail', 'sohel00009@gmail.com'],
     ['ShopLogoURL', 'https://5.imimg.com/data5/SELLER/Logo/2026/1/580038622/ON/CT/MA/13036374/whatsapp-image-2026-01-31-at-2-15-02-pm-90x90.jpeg'],
     ['ShopGST', '27BCAPM4537M1ZB'],
     ['ShopMapURL', 'https://maps.google.com/?q=21.15300800,79.15420000'],
@@ -160,12 +161,12 @@ function seedCategories_(ss) {
   if (sheet.getLastRow() > 1) return;
 
   const categories = [
-    ['CAT-ALM', 'Almari', 'अलमारी एवं रैक', 'Steel Almirah, 2-Door Wardrobes, Corner & Heavy MS Racks', 1, 'TRUE'],
-    ['CAT-GAT', 'Gate', 'मेन एवं स्लाइडिंग गेट', 'MS Main Gates, Automatic & Manual Sliding Gates, SS & Maharaja Gates', 2, 'TRUE'],
-    ['CAT-GRL', 'Grill', 'ग्रिल एवं रेलिंग', 'MS & SS Window Grills, Sliding Safety Grills, Glass & SS Railings', 3, 'TRUE'],
-    ['CAT-SHT', 'Rolling Shutter', 'रोलिंग शटर', 'Motorized Automatic, Gear-Operated & Manual MS Rolling Shutters', 4, 'TRUE'],
-    ['CAT-COL', 'Cooler', 'कूलर बॉडी एवं स्टैंड', 'Custom GI & Stainless Steel Cooler Bodies & Heavy Stands', 5, 'TRUE'],
-    ['CAT-FAB', 'Fabrication & Sheds', 'शेड एवं स्टील फर्नीचर', 'PEB & Tin Sheds, Swing Sofas, School Benches, Ladders & ACP Works', 6, 'TRUE']
+    ['CAT-ALM', 'Almari', 'अलमारी, टेबल एवं कैबिनेट', 'All Type Almirah, Office Table, Cabinet & Storage Racks', 1, 'TRUE'],
+    ['CAT-GAT', 'Gate', 'मेन एवं स्लाइडिंग गेट', 'New Design Grill Gates, MS/SS Main Gates, Sliding & Automatic Gates', 2, 'TRUE'],
+    ['CAT-GRL', 'Grill', 'ग्रिल एवं रेलिंग', 'All Type Window Grills, Safety Sliding Grills, Glass & SS Railings', 3, 'TRUE'],
+    ['CAT-SHT', 'Rolling Shutter', 'रोलिंग शटर', 'Motorized Automatic, Gear-Operated & Manual Rolling Shutters', 4, 'TRUE'],
+    ['CAT-COL', 'Cooler', 'डेजर्ट एवं डक्ट कूलर', 'Desert Cooler, Duct Cooler & Heavy-Duty Cooler Stands', 5, 'TRUE'],
+    ['CAT-FAB', 'Fabrication & Sheds', 'शेड एवं स्टील फर्नीचर', 'Residential, Commercial & Industrial Sheds, Steel Furniture & Ladders', 6, 'TRUE']
   ];
 
   sheet.getRange(2, 1, categories.length, 6).setValues(categories);

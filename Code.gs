@@ -179,14 +179,15 @@ function getPublicShopData() {
   }
 
   const publicSettings = {
-    ShopName: settings.ShopName || 'Gulshan Steel Furnitures',
-    ShopNameHI: settings.ShopNameHI || 'गुलशन स्टील फर्नीचर्स',
-    ShopTagline: settings.ShopTagline || 'Rolling Shutters • Main Gates • Window Grills • Steel Almirah',
-    ShopAddress: settings.ShopAddress || 'Plot No-1, Subhan Nagar, Netaji Nagar, Old Pardi Naka, Nagpur - 440035',
-    ShopPhone: settings.ShopPhone || '+91 79490 82717',
-    ShopWhatsApp: settings.ShopWhatsApp || '917949082717',
+    ShopName: settings.ShopName || 'Gulshan Steel Furniture',
+    ShopNameHI: settings.ShopNameHI || 'गुलशन स्टील फर्नीचर',
+    ShopTagline: settings.ShopTagline || 'Rolling Shutter • Desert & Duct Cooler • Almirah & Office Table • Sheds • Grill & Gate',
+    ShopAddress: settings.ShopAddress || 'B 52-53, Netaji Nagar, Pardi Naka, Bhandara Road, Nagpur - 440035',
+    ShopPhone: settings.ShopPhone || '+91 93265 53681',
+    ShopWhatsApp: settings.ShopWhatsApp || '919326553681',
+    ShopEmail: settings.ShopEmail || 'sohel00009@gmail.com',
     ShopLogoURL: settings.ShopLogoURL || '',
-    ShopGST: settings.ShopGST || '',
+    ShopGST: settings.ShopGST || '27BCAPM4537M1ZB',
     ShopMapURL: settings.ShopMapURL || '',
     CustomerWebAppUrl: webAppUrl
   };

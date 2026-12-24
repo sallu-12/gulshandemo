@@ -162,6 +162,20 @@
     const cleanPhone = String(s.ShopPhone || '').replace(/\s+/g, '');
     document.getElementById('heroCallBtn').href = 'tel:' + cleanPhone;
     document.getElementById('bottomCallBtn').href = 'tel:' + cleanPhone;
+    if (document.getElementById('footerCallBtn')) {
+      document.getElementById('footerCallBtn').href = 'tel:' + cleanPhone;
+      document.getElementById('footerCallBtn').textContent = s.ShopPhone || '+91 93265 53681';
+    }
+    if (document.getElementById('footerShopName')) document.getElementById('footerShopName').textContent = displayName;
+    if (document.getElementById('footerAddress')) document.getElementById('footerAddress').textContent = s.ShopAddress || '';
+    if (document.getElementById('footerGst') && s.ShopGST) document.getElementById('footerGst').textContent = s.ShopGST;
+    if (document.getElementById('footerEmail') && s.ShopEmail) {
+      document.getElementById('footerEmail').href = 'mailto:' + s.ShopEmail;
+      document.getElementById('footerEmail').textContent = s.ShopEmail;
+    }
+    if (document.getElementById('footerMapBtn') && s.ShopMapURL) {
+      document.getElementById('footerMapBtn').href = s.ShopMapURL;
+    }
 
     const waNum = String(s.ShopWhatsApp || '').replace(/\D/g, '');
     const waUrl = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent('Namaste Gulshan Steel Furnitures! I would like to enquire about custom steel fabrication.');
