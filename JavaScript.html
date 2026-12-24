@@ -335,11 +335,14 @@
     const rateMatch = String(p.ProductName || '').match(/\((₹[^)]+)\)/);
     const cleanName = String(p.ProductName || '').replace(/\s*\(₹[^)]+\)/, '');
     const rateHtml = rateMatch ? '<span class="rate-pill">' + escapeHtml(rateMatch[1]) + '</span>' : '<span class="rate-pill">Custom Quote</span>';
+    const isTopDesign = /-00[123]$/.test(String(p.ProductID || ''));
+    const topBadgeHtml = isTopDesign ? '<span class="top-rank-pill">★ Top #' + parseInt(p.ProductID.slice(-3), 10) + '</span>' : '';
 
     return '<article class="product-card">' +
       '<div class="product-img-wrap" onclick="openProductModal(\'' + escapeHtml(p.ProductID) + '\')">' +
         '<img src="' + escapeHtml(p.ImageURL) + '" alt="' + escapeHtml(cleanName) + '" loading="lazy" onerror="if(this.src.indexOf(\'-1000x1000\')!==-1)this.src=this.src.replace(\'-1000x1000\',\'-500x500\');">' +
         '<span class="design-badge">' + escapeHtml(p.ProductID) + '</span>' +
+        topBadgeHtml +
         rateHtml +
         '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="event.stopPropagation();toggleFavourite(\'' + escapeHtml(p.ProductID) + '\')" title="Save to Favourites">' +
           (isFav ? '♥' : '♡') +
