@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Gulshan Steel Furnitures | Showroom &amp; Catalogue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="javascript:void(0)" class="brand" onclick="switchView('home')">
+        <div class="brand-logo" aria-hidden="true">
+          <img id="headerShopLogo" src="" alt="Logo" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:10px;">
+          <svg id="headerShopLogoFallback" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name" id="headerShopName">Gulshan Steel Furnitures</div>
+          <div class="brand-sub" id="headerShopSub">Nagpur • Rolling Shutters, Gates, Grills &amp; Almirah</div>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <button class="nav-btn active" data-view="home" onclick="switchView('home')" data-i18n="nav_home">Home</button>
+        <button class="nav-btn" data-view="catalogue" onclick="switchView('catalogue')" data-i18n="nav_catalogue">Catalogue</button>
+        <button class="nav-btn" data-view="quote" onclick="openQuoteForm()" data-i18n="nav_quote">Get Quotation</button>
+        <button class="nav-btn" data-view="track" onclick="switchView('track')" data-i18n="nav_track">Track Order</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="lang-toggle" id="langToggleBtn" onclick="toggleLanguage()">हिंदी / EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- VIEW 1: HOME -->
+  <main id="view-home" class="view-section active">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span data-i18n="hero_badge">Heavy-Duty Custom Steel Fabrication</span>
+        </div>
+        <h1 id="heroShopName">Gulshan Steel Furnitures</h1>
+        <p class="hero-tagline" id="heroTagline">Rolling Shutters • Main Gates • Window Grills • Steel Almirah • PEB Sheds (Since 2018)</p>
+        <div class="hero-address">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" style="flex-shrink:0;margin-top:2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <div>
+            <span id="heroAddress">Plot No-1, Subhan Nagar, Netaji Nagar, Old Pardi Naka, Nagpur - 440035</span>
+            <span id="heroGstBadge" style="display:inline-block;margin-left:8px;color:#FDBA74;font-weight:600;"></span>
+            <a id="heroMapLink" href="#" target="_blank" rel="noopener" style="display:none;margin-left:8px;color:#F97316;font-weight:600;text-decoration:underline;">Get Directions</a>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn btn-primary hero-btn-main" onclick="switchView('catalogue')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span data-i18n="btn_browse">Browse Catalogue</span>
+          </button>
+          <button class="btn btn-outline-light hero-btn-quote" onclick="openQuoteForm()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span data-i18n="btn_free_quote">Get Free Quotation</span>
+          </button>
+          <div class="hero-quick-row">
+            <a id="heroCallBtn" href="tel:" class="btn btn-outline-light">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span data-i18n="btn_call_now">Call Now</span>
+            </a>
+            <a id="heroWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span data-i18n="btn_whatsapp">WhatsApp</span>
+            </a>
+            <a id="heroMapBtnMobile" href="https://maps.google.com/?q=21.15300800,79.15420000" target="_blank" rel="noopener" class="btn btn-outline-light hero-map-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Map</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-trust-strip">
+          <span>✓ GST Verified</span>
+          <span>✓ Custom Size</span>
+          <span onclick="switchView('track')" style="cursor:pointer;color:#FDBA74;text-decoration:underline;">Track Order →</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title" data-i18n="sec_categories">Our Fabrication Categories</h2>
+            <p class="section-sub" data-i18n="sec_categories_sub">Tap a category to explore custom-built designs</p>
+          </div>
+        </div>
+        <div class="category-grid" id="homeCategoryGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: PHOTO CATALOGUE -->
+  <section id="view-catalogue" class="view-section section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" data-i18n="cat_title">Design Catalogue</h2>
+          <p class="section-sub" data-i18n="cat_sub">Select a design to view full details or request a custom quotation</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="quoteFavsBtn" style="display:none;" onclick="requestQuoteForFavourites()">
+          <span data-i18n="btn_quote_favs">Quote Selected</span> (<span id="favCountBadge">0</span>)
+        </button>
+      </div>
+
+      <div class="catalogue-toolbar">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="catalogueSearch" class="input" placeholder="Search by design ID (e.g. GAT-001), name, or material..." oninput="renderCatalogue()">
+          </div>
+        </div>
+        <div class="filter-chips" id="categoryChips">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="product-grid" id="productGrid">
+        <!-- Loading skeletons -->
+        <div class="card"><div class="skeleton" style="height:190px;margin-bottom:12px;"></div><div class="skeleton" style="height:20px;width:70%;margin-bottom:8px;"></div><div class="skeleton" style="height:14px;width:90%;"></div></div>
+        <div class="card"><div class="skeleton" style="height:190px;margin-bottom:12px;"></div><div class="skeleton" style="height:20px;width:70%;margin-bottom:8px;"></div><div class="skeleton" style="height:14px;width:90%;"></div></div>
+        <div class="card"><div class="skeleton" style="height:190px;margin-bottom:12px;"></div><div class="skeleton" style="height:20px;width:70%;margin-bottom:8px;"></div><div class="skeleton" style="height:14px;width:90%;"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: CUSTOM QUOTATION FORM -->
+  <section id="view-quote" class="view-section section">
+    <div class="container" style="max-width:760px;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" data-i18n="quote_title">Request Free Custom Quotation</h2>
+          <p class="section-sub" data-i18n="quote_sub">Share your measurements or upload a reference photo for an accurate price estimate</p>
+        </div>
+      </div>
+
+      <!-- Success Confirmation Card -->
+      <div class="card" id="quoteSuccessCard" style="display:none;text-align:center;padding:32px 20px;">
+        <div style="width:56px;height:56px;border-radius:50%;background:#DCFCE7;color:#16A34A;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3 style="margin:0 0 8px;font-size:22px;" data-i18n="quote_success_title">Quotation Request Submitted!</h3>
+        <p style="color:#64748B;margin:0 0 18px;" data-i18n="quote_success_msg">Thank you. Our fabrication team will review your measurements and contact you shortly.</p>
+        <div style="background:#F1F5F9;border-radius:12px;padding:14px;display:inline-block;margin-bottom:20px;">
+          <div style="font-size:12px;color:#64748B;">Reference Number</div>
+          <div id="confirmedQuoteId" style="font-size:24px;font-weight:800;color:#0B132B;">QT-1001</div>
+          <div class="badge badge-pending" style="margin-top:4px;">Status: Pending</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+          <a id="quoteSuccessWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            <span data-i18n="btn_wa_owner">Message Owner on WhatsApp</span>
+          </a>
+          <button class="btn btn-outline" onclick="resetQuotationForm()" data-i18n="btn_new_quote">Submit Another Request</button>
+        </div>
+      </div>
+
+      <!-- Quotation Form -->
+      <form class="card" id="quotationForm" onsubmit="handleQuoteSubmit(event)" novalidate>
+        <div class="form-grid form-grid-2">
+          <div class="form-group" id="fg-name">
+            <label for="qName"><span data-i18n="lbl_name">Customer Name</span> <span class="req">*</span></label>
+            <input type="text" id="qName" class="input" placeholder="e.g. Rahul Sharma" required>
+            <div class="field-error">Please enter your full name.</div>
+          </div>
+
+          <div class="form-group" id="fg-phone">
+            <label for="qPhone"><span data-i18n="lbl_phone">Mobile Number</span> <span class="req">*</span></label>
+            <input type="tel" id="qPhone" class="input" placeholder="e.g. 9876543210" required>
+            <div class="field-error">Enter a valid 10-digit mobile number.</div>
+          </div>
+
+          <div class="form-group" id="fg-category">
+            <label for="qCategory"><span data-i18n="lbl_category">Product Category</span> <span class="req">*</span></label>
+            <select id="qCategory" class="select" onchange="onQuoteCategoryChange()" required>
+              <option value="">Select Category</option>
+            </select>
+            <div class="field-error">Please select a category.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="qDesignId" data-i18n="lbl_design">Selected Design ID</label>
+            <select id="qDesignId" class="select">
+              <option value="CUSTOM">Custom Design (My Own / New)</option>
+            </select>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--grey-200);margin:18px 0;">
+
+        <div class="form-grid form-grid-3">
+          <div class="form-group" id="fg-width">
+            <label for="qWidth"><span data-i18n="lbl_width">Width</span> <span class="req">*</span></label>
+            <input type="number" step="0.1" min="0.1" id="qWidth" class="input" placeholder="e.g. 8" required>
+            <div class="field-error">Enter valid width.</div>
+          </div>
+
+          <div class="form-group" id="fg-height">
+            <label for="qHeight"><span data-i18n="lbl_height">Height</span> <span class="req">*</span></label>
+            <input type="number" step="0.1" min="0.1" id="qHeight" class="input" placeholder="e.g. 6" required>
+            <div class="field-error">Enter valid height.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="qDepth" data-i18n="lbl_depth">Depth (Optional)</label>
+            <input type="number" step="0.1" min="0" id="qDepth" class="input" placeholder="e.g. 2">
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-2" style="margin-top:14px;">
+          <div class="form-group">
+            <label for="qUnit" data-i18n="lbl_unit">Measurement Unit</label>
+            <select id="qUnit" class="select">
+              <option value="Feet">Feet (फीट)</option>
+              <option value="Inches">Inches (इंच)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="fg-qty">
+            <label for="qQuantity"><span data-i18n="lbl_qty">Quantity</span> <span class="req">*</span></label>
+            <input type="number" min="1" max="500" id="qQuantity" class="input" value="1" required>
+            <div class="field-error">Minimum quantity is 1.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="qMaterial" data-i18n="lbl_material">Material Preference</label>
+            <input type="text" id="qMaterial" class="input" placeholder="e.g. 18 Gauge TATA Steel / MS Pipe">
+          </div>
+
+          <div class="form-group">
+            <label for="qColour" data-i18n="lbl_colour">Colour Preference</label>
+            <input type="text" id="qColour" class="input" placeholder="e.g. Matte Black / Metallic Grey">
+          </div>
+        </div>
+
+        <div class="form-group" id="fg-location" style="margin-top:14px;">
+          <label for="qLocation"><span data-i18n="lbl_location">Delivery Location / Area</span> <span class="req">*</span></label>
+          <input type="text" id="qLocation" class="input" placeholder="e.g. Shastri Nagar, Near Bus Stand" required>
+          <div class="field-error">Please enter your delivery location.</div>
+        </div>
+
+        <div class="form-group" style="margin-top:14px;">
+          <label for="qRequirements" data-i18n="lbl_req">Additional Requirements</label>
+          <textarea id="qRequirements" class="textarea" rows="3" placeholder="Any special lock, mirror, laser design, or fitting instructions..."></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top:14px;">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;background:#FFF7ED;border:1px solid #FED7AA;padding:12px;border-radius:10px;">
+            <input type="checkbox" id="qSiteVisit" style="width:18px;height:18px;accent-color:#F97316;">
+            <span style="font-size:13px;font-weight:600;color:#9A3412;" data-i18n="lbl_site_visit">Request Free Site Measurement Visit (Mistri site par aakar naap le)</span>
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-top:14px;">
+          <label data-i18n="lbl_photo">Upload Reference Photo (Optional, Max 5 MB)</label>
+          <div class="upload-box" onclick="document.getElementById('qPhotoInput').click()">
+            <input type="file" id="qPhotoInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleQuotePhotoSelect(event)">
+            <div id="qPhotoPlaceholder">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <div style="font-size:13px;font-weight:600;color:#475569;margin-top:6px;" data-i18n="lbl_tap_upload">Tap to upload your own design photo</div>
+              <div style="font-size:11px;color:#94A3B8;">JPG, PNG or WEBP • Stored privately</div>
+            </div>
+            <img id="qPhotoPreview" class="upload-preview" style="display:none;" alt="Preview">
+          </div>
+        </div>
+
+        <div style="margin-top:20px;">
+          <button type="submit" id="qSubmitBtn" class="btn btn-primary" style="width:100%;padding:14px;font-size:15px;">
+            <span data-i18n="btn_submit_quote">Submit Quotation Request</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- VIEW 4: CUSTOMER ORDER / QUOTATION TRACKER -->
+  <section id="view-track" class="view-section section">
+    <div class="container" style="max-width:560px;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" data-i18n="track_title">Track Quotation / Order Status</h2>
+          <p class="section-sub" data-i18n="track_sub">Enter your Quotation ID and last 4 digits of your mobile number</p>
+        </div>
+      </div>
+      <form class="card" onsubmit="handleTrackSubmit(event)">
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="tQuoteId">Quotation ID *</label>
+            <input type="text" id="tQuoteId" class="input" placeholder="e.g. QT-1001" required>
+          </div>
+          <div class="form-group">
+            <label for="tPhoneLast4">Mobile Last 4 Digits *</label>
+            <input type="tel" id="tPhoneLast4" class="input" maxlength="4" placeholder="e.g. 1223" required>
+          </div>
+        </div>
+        <button type="submit" id="trackBtn" class="btn btn-primary" style="width:100%;margin-top:14px;">Check Live Status</button>
+      </form>
+      <div id="trackResultWrap" style="margin-top:16px;"></div>
+    </div>
+  </section>
+
+  <!-- Product Detail & Full-Screen Lightbox Modal -->
+  <div class="modal-backdrop" id="productModal" onclick="if(event.target===this) closeProductModal()">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="pmTitle">Design Details</h3>
+        <button class="modal-close" onclick="closeProductModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="pmBody"></div>
+    </div>
+  </div>
+
+  <!-- Floating WhatsApp Button -->
+  <a id="floatingWaBtn" href="#" target="_blank" rel="noopener" class="fab-whatsapp" title="Chat on WhatsApp" aria-label="Chat on WhatsApp">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+  </a>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button class="bottom-nav-item active" data-view="home" onclick="switchView('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span data-i18n="nav_home">Home</span>
+    </button>
+    <button class="bottom-nav-item" data-view="catalogue" onclick="switchView('catalogue')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span data-i18n="nav_catalogue">Catalogue</span>
+    </button>
+    <button class="bottom-nav-item" data-view="quote" onclick="openQuoteForm()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span data-i18n="nav_quote">Get Quote</span>
+    </button>
+    <a id="bottomCallBtn" href="tel:+917949082717" class="bottom-nav-item" style="text-decoration:none;" onclick="showToast('Call: ' + (APP_STATE.settings.ShopPhone || '+91 79490 82717'), 'success')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <span data-i18n="btn_call_now">Call Now</span>
+    </a>
+  </nav>
+
+  <script>
+    window.INITIAL_PARAMS = {
+      view: <?= JSON.stringify(initialView) ?>,
+      category: <?= JSON.stringify(initialCategory) ?>,
+      design: <?= JSON.stringify(initialDesign) ?>
+    };
+  </script>
+  <?!= include('JavaScript'); ?>
+</body>
+</html>

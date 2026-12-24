@@ -1,0 +1,659 @@
+<script>
+  const ADMIN_STATE = {
+    data: null,
+    productPhotoPayload: null
+  };
+
+  document.addEventListener('DOMContentLoaded', loadAdminData);
+
+  function loadAdminData() {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        ADMIN_STATE.data = res;
+        document.getElementById('adminEmailLabel').textContent = 'Signed in: ' + (res.adminEmail || 'Owner');
+        renderKpis();
+        renderRecentQuotes();
+        renderQuotationsTable();
+        renderOrdersTable();
+        renderAdminProducts();
+        populateSettingsForm();
+        initQrSection();
+      })
+      .withFailureHandler(function(err) {
+        showToast('Error: ' + err.message, 'error');
+      })
+      .adminGetDashboardData();
+  }
+
+  function switchAdminTab(tabName) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById('tab-' + tabName);
+    if (target) target.classList.add('active');
+    document.querySelectorAll('.nav-btn, .bottom-nav-item').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+    });
+  }
+
+  function renderKpis() {
+    const s = ADMIN_STATE.data.stats;
+    document.getElementById('kpiProducts').textContent = s.totalProducts;
+    document.getElementById('kpiQuotes').textContent = s.totalQuotations;
+    document.getElementById('kpiPending').textContent = s.pendingQuotations;
+    document.getElementById('kpiConfirmed').textContent = s.confirmedOrders;
+    document.getElementById('kpiOutstanding').textContent = '₹' + Number(s.totalOutstanding || 0).toLocaleString('en-IN');
+    document.getElementById('kpiCompleted').textContent = s.completedOrders;
+  }
+
+  function renderRecentQuotes() {
+    const list = (ADMIN_STATE.data.quotations || []).slice(0, 5);
+    const wrap = document.getElementById('recentQuotesTable');
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-state">No quotation requests yet.</div>';
+      return;
+    }
+    wrap.innerHTML = buildQuotesTableHtml(list);
+  }
+
+  function renderQuotationsTable() {
+    const filter = document.getElementById('quoteStatusFilter').value;
+    const list = (ADMIN_STATE.data.quotations || []).filter(q => filter === 'All' || q.Status === filter);
+    const wrap = document.getElementById('quotationsTableWrap');
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-state">No quotations match the selected filter.</div>';
+      return;
+    }
+    wrap.innerHTML = buildQuotesTableHtml(list);
+  }
+
+  function buildQuotesTableHtml(list) {
+    return '<table><thead><tr>' +
+      '<th>ID</th><th>Customer</th><th>Category / Design</th><th>Measurements</th><th>Price</th><th>Status</th><th>Action</th>' +
+      '</tr></thead><tbody>' +
+      list.map(q => {
+        const sizeStr = q.Width + ' x ' + q.Height + (q.Depth ? ' x ' + q.Depth : '') + ' ' + q.Unit + ' (Qty: ' + q.Quantity + ')';
+        const priceStr = q.FinalPrice ? '₹' + Number(q.FinalPrice).toLocaleString('en-IN') : (q.EstimatedPrice ? '~₹' + Number(q.EstimatedPrice).toLocaleString('en-IN') : '-');
+        return '<tr>' +
+          '<td><strong>' + esc(q.QuotationID) + '</strong><br><span style="font-size:11px;color:#64748B;">' + formatDate(q.CreatedAt) + '</span></td>' +
+          '<td>' + esc(q.CustomerName) + '<br><a href="tel:' + esc(q.Phone) + '" style="font-size:12px;color:#2563EB;">' + esc(q.Phone) + '</a></td>' +
+          '<td>' + esc(q.Category) + '<br><span style="font-size:11px;color:#64748B;">' + esc(q.ProductID) + '</span></td>' +
+          '<td>' + esc(sizeStr) + '</td>' +
+          '<td>' + esc(priceStr) + '</td>' +
+          '<td><span class="badge ' + statusBadgeClass(q.Status) + '">' + esc(q.Status) + '</span></td>' +
+          '<td><button class="btn btn-navy btn-sm" onclick="openQuoteReviewModal(\'' + esc(q.QuotationID) + '\')">Review / Quote</button></td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function openQuoteReviewModal(quotationId) {
+    const q = ADMIN_STATE.data.quotations.find(item => item.QuotationID === quotationId);
+    if (!q) return;
+
+    document.getElementById('qmTitle').textContent = 'Quotation ' + q.QuotationID + ' — ' + q.CustomerName;
+    const total = Number(q.FinalPrice || q.EstimatedPrice || 0) + Number(q.DeliveryCharges || 0);
+    const w = Number(q.Width || 0);
+    const h = Number(q.Height || 0);
+    const qty = Number(q.Quantity || 1);
+    const sqFtPerUnit = q.Unit === 'Inches' ? ((w * h) / 144) : (w * h);
+    const totalSqFt = (sqFtPerUnit * qty).toFixed(2);
+
+    document.getElementById('qmBody').innerHTML =
+      '<div class="form-grid form-grid-2" style="margin-bottom:16px;">' +
+        '<div>' +
+          '<div><strong>Phone:</strong> ' + esc(q.Phone) + '</div>' +
+          '<div><strong>Location:</strong> ' + esc(q.Location) + '</div>' +
+          '<div><strong>Category:</strong> ' + esc(q.Category) + ' (' + esc(q.ProductID) + ')</div>' +
+          '<div><strong>Measurements:</strong> ' + esc(q.Width + ' x ' + q.Height + (q.Depth ? ' x ' + q.Depth : '') + ' ' + q.Unit) + ' <span style="color:#EA580C;font-weight:700;">(' + totalSqFt + ' sq ft)</span></div>' +
+          '<div><strong>Quantity:</strong> ' + esc(q.Quantity) + '</div>' +
+          '<div><strong>Material / Colour:</strong> ' + esc(q.Material + ' / ' + q.Colour) + '</div>' +
+          '<div><strong>Requirements:</strong> ' + esc(q.Requirements || 'None') + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          (q.DesignImageURL ? '<div><div style="font-size:11px;font-weight:700;margin-bottom:4px;">Catalog Design</div><img src="' + esc(q.DesignImageURL) + '" style="width:120px;height:90px;object-fit:cover;border-radius:8px;"></div>' : '') +
+          (q.ReferencePhoto ? '<div><div style="font-size:11px;font-weight:700;margin-bottom:4px;">Customer Photo</div><div id="custPhotoBox"><button class="btn btn-outline btn-sm" onclick="loadPrivatePhoto(\'' + esc(q.ReferencePhoto) + '\')">Load Private Photo</button></div></div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div style="background:#FFF7ED;border:1px solid #FED7AA;padding:10px 12px;border-radius:10px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">' +
+        '<div style="font-size:12px;"><strong>Quick Rate Calculator:</strong> Area = <strong>' + totalSqFt + ' sq ft</strong></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<input type="number" id="calcRateInput" class="input" style="width:130px;padding:6px 10px;font-size:13px;" placeholder="Rate ₹/sq ft" oninput="autoCalcQuotePrice(' + totalSqFt + ')">' +
+        '</div>' +
+      '</div>' +
+      '<form onsubmit="saveQuotationReview(event, \'' + esc(q.QuotationID) + '\')">' +
+        '<div class="form-grid form-grid-3">' +
+          '<div class="form-group"><label>Estimated Price (₹)</label><input type="number" id="qrEstPrice" class="input" value="' + esc(q.EstimatedPrice) + '"></div>' +
+          '<div class="form-group"><label>Final Price (₹)</label><input type="number" id="qrFinalPrice" class="input" value="' + esc(q.FinalPrice) + '"></div>' +
+          '<div class="form-group"><label>Delivery Charges (₹)</label><input type="number" id="qrDelivery" class="input" value="' + esc(q.DeliveryCharges) + '"></div>' +
+        '</div>' +
+        '<div class="form-grid form-grid-2" style="margin-top:12px;">' +
+          '<div class="form-group"><label>Status</label><select id="qrStatus" class="select">' +
+            ['Pending','Under Review','Quoted','Accepted','Rejected','Order Confirmed','In Production','Completed']
+              .map(s => '<option value="' + s + '"' + (q.Status === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+          '</select></div>' +
+          '<div class="form-group"><label>Est. Completion / Delivery (e.g. 10 Days)</label><input id="qrCompDate" class="input" value="' + esc(q.EstimatedCompletionDate) + '"></div>' +
+        '</div>' +
+        '<div class="form-group" style="margin-top:12px;"><label>Admin Notes</label><textarea id="qrNotes" class="textarea" rows="2">' + esc(q.AdminNotes) + '</textarea></div>' +
+        '<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="' + buildQuotationWaUrl(q, total) + '">WhatsApp Quote</a>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="printQuoteBill(\'' + esc(q.QuotationID) + '\')">Print / PDF Quote</button>' +
+            '<button type="button" class="btn btn-navy btn-sm" onclick="printJobCard(\'' + esc(q.QuotationID) + '\')">Mistri Job Card</button>' +
+          '</div>' +
+          '<button type="submit" id="qrSaveBtn" class="btn btn-primary">Save &amp; Update Status</button>' +
+        '</div>' +
+      '</form>';
+
+    document.getElementById('quoteModal').classList.add('open');
+  }
+
+  function loadPrivatePhoto(fileId) {
+    const box = document.getElementById('custPhotoBox');
+    box.innerHTML = 'Loading...';
+    google.script.run
+      .withSuccessHandler(function(dataUrl) {
+        box.innerHTML = '<a href="' + dataUrl + '" target="_blank"><img src="' + dataUrl + '" style="width:130px;height:95px;object-fit:cover;border-radius:8px;"></a>';
+      })
+      .withFailureHandler(function(err) {
+        box.innerHTML = '<span style="color:red;font-size:12px;">' + esc(err.message) + '</span>';
+      })
+      .adminGetPrivatePhotoDataUrl(fileId);
+  }
+
+  function saveQuotationReview(e, quotationId) {
+    e.preventDefault();
+    const btn = document.getElementById('qrSaveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const payload = {
+      QuotationID: quotationId,
+      EstimatedPrice: document.getElementById('qrEstPrice').value,
+      FinalPrice: document.getElementById('qrFinalPrice').value,
+      DeliveryCharges: document.getElementById('qrDelivery').value,
+      Status: document.getElementById('qrStatus').value,
+      EstimatedCompletionDate: document.getElementById('qrCompDate').value,
+      AdminNotes: document.getElementById('qrNotes').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        closeModal('quoteModal');
+        showToast('Quotation updated!' + (res.createdOrderId ? ' Order ' + res.createdOrderId + ' created.' : ''), 'success');
+        loadAdminData();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save & Update Status';
+        showToast('Failed: ' + err.message, 'error');
+      })
+      .adminUpdateQuotation(payload);
+  }
+
+  function buildQuotationWaUrl(q, totalOverride) {
+    const phone = formatWaPhone(q.Phone);
+    const total = totalOverride || Number(q.FinalPrice || q.EstimatedPrice || 0) + Number(q.DeliveryCharges || 0);
+    const msg = 'Namaste ' + q.CustomerName + ',\n\n' +
+      'Your quotation is ready.\n\n' +
+      'Quotation ID: ' + q.QuotationID + '\n' +
+      'Product: ' + (q.DesignName || q.Category) + '\n' +
+      'Design: ' + q.ProductID + '\n' +
+      'Size: ' + q.Width + ' x ' + q.Height + ' ' + q.Unit + '\n' +
+      'Quantity: ' + q.Quantity + '\n\n' +
+      'Total Price: ₹' + Number(total).toLocaleString('en-IN') + '\n' +
+      'Estimated Delivery: ' + (q.EstimatedCompletionDate || '7-10 Days') + '\n\n' +
+      'Please confirm your order.\n\nThank you.';
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+  }
+
+  // Orders & Payments
+  function renderOrdersTable() {
+    const orders = ADMIN_STATE.data.orders || [];
+    const wrap = document.getElementById('ordersTableWrap');
+    if (!orders.length) {
+      wrap.innerHTML = '<div class="empty-state">No confirmed orders yet. Change a quotation status to "Order Confirmed" to create an order.</div>';
+      return;
+    }
+
+    wrap.innerHTML = '<table><thead><tr>' +
+      '<th>Order ID</th><th>Customer</th><th>Product</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment</th><th>Status</th><th>Actions</th>' +
+      '</tr></thead><tbody>' +
+      orders.map(o => {
+        return '<tr>' +
+          '<td><strong>' + esc(o.OrderID) + '</strong><br><span style="font-size:11px;color:#64748B;">Ref: ' + esc(o.QuotationID) + '</span></td>' +
+          '<td>' + esc(o.CustomerName) + '<br><span style="font-size:12px;">' + esc(o.Phone) + '</span></td>' +
+          '<td>' + esc(o.ProductSummary) + '</td>' +
+          '<td>₹' + Number(o.TotalAmount || 0).toLocaleString('en-IN') + '</td>' +
+          '<td style="color:var(--green-600);font-weight:600;">₹' + Number(o.PaidAmount || 0).toLocaleString('en-IN') + '</td>' +
+          '<td style="color:var(--red-600);font-weight:700;">₹' + Number(o.RemainingAmount || 0).toLocaleString('en-IN') + '</td>' +
+          '<td><span class="badge ' + payBadgeClass(o.PaymentStatus) + '">' + esc(o.PaymentStatus) + '</span></td>' +
+          '<td><span class="badge badge-confirmed">' + esc(o.OrderStatus) + '</span></td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button class="btn btn-navy btn-sm" onclick="openPaymentModal(\'' + esc(o.OrderID) + '\')">Payments</button> ' +
+            '<a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="' + buildPaymentReminderWaUrl(o) + '">Remind</a>' +
+          '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function openPaymentModal(orderId) {
+    const o = ADMIN_STATE.data.orders.find(item => item.OrderID === orderId);
+    if (!o) return;
+    const history = (ADMIN_STATE.data.payments || []).filter(p => p.OrderID === orderId);
+
+    document.getElementById('payModalTitle').textContent = 'Payments — ' + o.OrderID + ' (' + o.CustomerName + ')';
+    document.getElementById('payModalBody').innerHTML =
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;text-align:center;">' +
+        '<div class="kpi-card"><div class="kpi-label">Total</div><div class="kpi-val" style="font-size:18px;">₹' + Number(o.TotalAmount).toLocaleString('en-IN') + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">Paid</div><div class="kpi-val" style="font-size:18px;color:var(--green-600);">₹' + Number(o.PaidAmount).toLocaleString('en-IN') + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">Remaining</div><div class="kpi-val" style="font-size:18px;color:var(--red-600);">₹' + Number(o.RemainingAmount).toLocaleString('en-IN') + '</div></div>' +
+      '</div>' +
+      '<form onsubmit="submitPaymentRecord(event, \'' + esc(o.OrderID) + '\')" style="background:#F8FAFC;padding:14px;border-radius:12px;margin-bottom:16px;">' +
+        '<h4 style="margin:0 0 10px;">Record New Payment</h4>' +
+        '<div class="form-grid form-grid-3">' +
+          '<div class="form-group"><label>Amount (₹) *</label><input type="number" min="1" step="1" id="payAmt" class="input" required></div>' +
+          '<div class="form-group"><label>Method</label><select id="payMethod" class="select"><option>Cash</option><option>UPI / GPay / PhonePe</option><option>Bank Transfer</option><option>Cheque</option></select></div>' +
+          '<div class="form-group"><label>Payment Date</label><input type="date" id="payDate" class="input" value="' + new Date().toISOString().slice(0,10) + '"></div>' +
+        '</div>' +
+        '<div class="form-grid form-grid-2" style="margin-top:10px;">' +
+          '<div class="form-group"><label>Payment Due Date (Optional)</label><input type="date" id="payDueDate" class="input" value="' + esc(o.DueDate) + '"></div>' +
+          '<div class="form-group"><label>Notes</label><input id="payNotes" class="input" placeholder="e.g. Advance / Final settlement"></div>' +
+        '</div>' +
+        '<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+          '<div style="display:flex;gap:8px;">' +
+            '<a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="' + buildPaymentReminderWaUrl(o) + '">WhatsApp Reminder</a>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="printOrderInvoice(\'' + esc(o.OrderID) + '\')">Print / PDF Bill</button>' +
+          '</div>' +
+          '<button type="submit" id="paySaveBtn" class="btn btn-primary btn-sm">Record Payment</button>' +
+        '</div>' +
+      '</form>' +
+      '<h4 style="margin:0 0 8px;">Payment History</h4>' +
+      (history.length ? '<table><thead><tr><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Notes</th></tr></thead><tbody>' +
+        history.map(h => '<tr><td>' + esc(h.PaymentID) + '</td><td>' + esc(h.PaymentDate) + '</td><td><strong>₹' + Number(h.Amount).toLocaleString('en-IN') + '</strong></td><td>' + esc(h.PaymentMethod) + '</td><td>' + esc(h.Notes) + '</td></tr>').join('') +
+        '</tbody></table>' : '<p style="color:#64748B;font-size:13px;">No payments recorded yet.</p>');
+
+    document.getElementById('payModal').classList.add('open');
+  }
+
+  function submitPaymentRecord(e, orderId) {
+    e.preventDefault();
+    const btn = document.getElementById('paySaveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    google.script.run
+      .withSuccessHandler(function() {
+        closeModal('payModal');
+        showToast('Payment recorded!', 'success');
+        loadAdminData();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Record Payment';
+        showToast('Failed: ' + err.message, 'error');
+      })
+      .adminRecordPayment({
+        OrderID: orderId,
+        Amount: document.getElementById('payAmt').value,
+        PaymentMethod: document.getElementById('payMethod').value,
+        PaymentDate: document.getElementById('payDate').value,
+        DueDate: document.getElementById('payDueDate').value,
+        Notes: document.getElementById('payNotes').value
+      });
+  }
+
+  function buildPaymentReminderWaUrl(o) {
+    const phone = formatWaPhone(o.Phone);
+    const msg = 'Namaste ' + o.CustomerName + ',\n\n' +
+      'This is a payment reminder from our fabrication shop.\n\n' +
+      'Order ID: ' + o.OrderID + '\n' +
+      'Product: ' + o.ProductSummary + '\n' +
+      'Total Amount: ₹' + Number(o.TotalAmount || 0).toLocaleString('en-IN') + '\n' +
+      'Paid Amount: ₹' + Number(o.PaidAmount || 0).toLocaleString('en-IN') + '\n' +
+      'Remaining Balance: ₹' + Number(o.RemainingAmount || 0).toLocaleString('en-IN') + '\n\n' +
+      'Kindly complete the remaining payment.\n\nThank you.';
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+  }
+
+  // Products Manager
+  function renderAdminProducts() {
+    const list = ADMIN_STATE.data.products || [];
+    const grid = document.getElementById('adminProductGrid');
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty-state">No products found. Click "+ Add Product" to add one.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(p =>
+      '<div class="product-card">' +
+        '<div class="product-img-wrap"><img src="' + esc(p.ImageURL) + '" alt="' + esc(p.ProductName) + '"><span class="design-badge">' + esc(p.ProductID) + '</span></div>' +
+        '<div class="product-body">' +
+          '<div class="product-cat">' + esc(p.Category) + '</div>' +
+          '<h3 class="product-title">' + esc(p.ProductName) + '</h3>' +
+          '<p class="product-desc">' + esc(p.Description) + '</p>' +
+          '<div class="product-actions">' +
+            '<button class="btn btn-outline btn-sm" onclick="openProductEditor(\'' + esc(p.ProductID) + '\')">Edit</button>' +
+            '<button class="btn btn-danger btn-sm" onclick="deleteAdminProduct(\'' + esc(p.ProductID) + '\')">Delete</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  function openProductEditor(productId) {
+    ADMIN_STATE.productPhotoPayload = null;
+    document.getElementById('pPhotoInput').value = '';
+    document.getElementById('pPhotoPreview').style.display = 'none';
+
+    if (productId) {
+      const p = ADMIN_STATE.data.products.find(item => item.ProductID === productId);
+      if (!p) return;
+      document.getElementById('prodModalTitle').textContent = 'Edit Product ' + p.ProductID;
+      document.getElementById('pIsEdit').value = 'true';
+      document.getElementById('pId').value = p.ProductID;
+      document.getElementById('pId').readOnly = true;
+      document.getElementById('pCat').value = p.Category;
+      document.getElementById('pName').value = p.ProductName;
+      document.getElementById('pDesc').value = p.Description;
+      document.getElementById('pMaterial').value = p.Material;
+      document.getElementById('pColour').value = p.Colour;
+      document.getElementById('pAvail').value = p.Availability;
+    } else {
+      document.getElementById('prodModalTitle').textContent = 'Add New Product';
+      document.getElementById('pIsEdit').value = 'false';
+      document.getElementById('pId').value = '';
+      document.getElementById('pId').readOnly = false;
+      document.getElementById('pName').value = '';
+      document.getElementById('pDesc').value = '';
+      document.getElementById('pMaterial').value = '';
+      document.getElementById('pColour').value = '';
+    }
+    document.getElementById('prodModal').classList.add('open');
+  }
+
+  function handleAdminProductPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (['image/jpeg','image/png','image/webp'].indexOf(file.type) === -1 || file.size > 5 * 1024 * 1024) {
+      showToast('Invalid image (must be JPG/PNG/WEBP under 5 MB).', 'error');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      ADMIN_STATE.productPhotoPayload = { base64: ev.target.result, mimeType: file.type, name: file.name };
+      const prev = document.getElementById('pPhotoPreview');
+      prev.src = ev.target.result;
+      prev.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveProductForm(e) {
+    e.preventDefault();
+    const btn = document.getElementById('pSaveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const payload = {
+      isEdit: document.getElementById('pIsEdit').value === 'true',
+      ProductID: document.getElementById('pId').value.trim(),
+      Category: document.getElementById('pCat').value,
+      ProductName: document.getElementById('pName').value.trim(),
+      Description: document.getElementById('pDesc').value.trim(),
+      Material: document.getElementById('pMaterial').value.trim(),
+      Colour: document.getElementById('pColour').value.trim(),
+      Availability: document.getElementById('pAvail').value,
+      imageBase64: ADMIN_STATE.productPhotoPayload ? ADMIN_STATE.productPhotoPayload.base64 : '',
+      imageMimeType: ADMIN_STATE.productPhotoPayload ? ADMIN_STATE.productPhotoPayload.mimeType : '',
+      imageName: ADMIN_STATE.productPhotoPayload ? ADMIN_STATE.productPhotoPayload.name : ''
+    };
+
+    google.script.run
+      .withSuccessHandler(function() {
+        btn.disabled = false;
+        btn.textContent = 'Save Product';
+        closeModal('prodModal');
+        showToast('Product saved!', 'success');
+        loadAdminData();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save Product';
+        showToast('Failed: ' + err.message, 'error');
+      })
+      .adminSaveProduct(payload);
+  }
+
+  function deleteAdminProduct(productId) {
+    if (!confirm('Delete product ' + productId + '?')) return;
+    google.script.run
+      .withSuccessHandler(function() {
+        showToast('Product deleted', 'success');
+        loadAdminData();
+      })
+      .withFailureHandler(err => showToast(err.message, 'error'))
+      .adminDeleteProduct(productId);
+  }
+
+  // QR Code System
+  function initQrSection() {
+    const baseUrl = ADMIN_STATE.data.webAppUrl || window.location.href.split('?')[0];
+    document.getElementById('qrBaseUrlInput').value = baseUrl;
+
+    const sel = document.getElementById('qrProductSelect');
+    sel.innerHTML = (ADMIN_STATE.data.products || []).map(p =>
+      '<option value="' + esc(p.ProductID) + '">' + esc(p.ProductID + ' — ' + p.ProductName) + '</option>'
+    ).join('');
+
+    const shopName = ADMIN_STATE.data.settings.ShopName || 'Fabrication Shop';
+    const items = [
+      { id: 'qr-main', title: 'Main Catalogue', url: baseUrl + '?view=catalogue' },
+      { id: 'qr-almari', title: 'Almari Category', url: baseUrl + '?category=Almari' },
+      { id: 'qr-gate', title: 'Gate Category', url: baseUrl + '?category=Gate' },
+      { id: 'qr-grill', title: 'Grill Category', url: baseUrl + '?category=Grill' },
+      { id: 'qr-shutter', title: 'Rolling Shutter Category', url: baseUrl + '?category=Rolling%20Shutter' },
+      { id: 'qr-cooler', title: 'Cooler Category', url: baseUrl + '?category=Cooler' },
+      { id: 'qr-fab', title: 'Fabrication & Sheds', url: baseUrl + '?category=Fabrication%20%26%20Sheds' },
+      { id: 'qr-quote', title: 'Quotation Form', url: baseUrl + '?view=quote' }
+    ];
+
+    const grid = document.getElementById('qrCardsGrid');
+    grid.innerHTML = items.map(it => buildQrCardHtml(it.id, it.title, shopName, it.url)).join('');
+    items.forEach(it => renderQrInto(it.id, it.url));
+  }
+
+  function generateProductQrCard() {
+    const prodId = document.getElementById('qrProductSelect').value;
+    if (!prodId) return;
+    const baseUrl = document.getElementById('qrBaseUrlInput').value.trim();
+    const shopName = ADMIN_STATE.data.settings.ShopName || 'Fabrication Shop';
+    const url = baseUrl + '?design=' + encodeURIComponent(prodId);
+    const wrap = document.getElementById('customProductQrWrap');
+    wrap.style.display = 'block';
+    wrap.innerHTML = '<div style="max-width:340px;">' + buildQrCardHtml('qr-prod-custom', 'Design: ' + prodId, shopName, url) + '</div>';
+    renderQrInto('qr-prod-custom', url);
+  }
+
+  function buildQrCardHtml(domId, title, shopName, url) {
+    return '<div class="qr-card">' +
+      '<h3 style="margin:0 0 4px;font-size:16px;">' + esc(title) + '</h3>' +
+      '<div class="qr-box" id="' + domId + '"></div>' +
+      '<div style="font-weight:700;font-size:14px;color:#0B132B;">' + esc(shopName) + '</div>' +
+      '<div style="font-size:12px;color:#F97316;font-weight:600;margin-top:2px;">Scan to View Designs &amp; Get Quotation</div>' +
+      '<div class="no-print" style="margin-top:12px;display:flex;gap:8px;justify-content:center;">' +
+        '<button class="btn btn-outline btn-sm" onclick="downloadQr(\'' + domId + '\',\'' + esc(title) + '\')">Download QR</button>' +
+        '<button class="btn btn-navy btn-sm" onclick="window.print()">Print</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderQrInto(domId, url) {
+    const el = document.getElementById(domId);
+    if (!el || typeof QRCode === 'undefined') return;
+    el.innerHTML = '';
+    new QRCode(el, { text: url, width: 170, height: 170, colorDark: '#0B132B', colorLight: '#FFFFFF' });
+  }
+
+  function downloadQr(domId, title) {
+    const canvas = document.querySelector('#' + domId + ' canvas');
+    if (!canvas) { showToast('QR not ready yet', 'error'); return; }
+    const link = document.createElement('a');
+    link.download = title.replace(/\s+/g, '_') + '_QR.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  // Settings
+  function populateSettingsForm() {
+    const s = ADMIN_STATE.data.settings || {};
+    document.getElementById('setShopName').value = s.ShopName || '';
+    document.getElementById('setShopNameHI').value = s.ShopNameHI || '';
+    document.getElementById('setTagline').value = s.ShopTagline || '';
+    document.getElementById('setAddress').value = s.ShopAddress || '';
+    document.getElementById('setPhone').value = s.ShopPhone || '';
+    document.getElementById('setWa').value = s.ShopWhatsApp || '';
+    document.getElementById('setAdminEmail').value = s.AdminEmail || '';
+    document.getElementById('setWebAppUrl').value = s.CustomerWebAppUrl || ADMIN_STATE.data.webAppUrl || '';
+  }
+
+  function saveShopSettings(e) {
+    e.preventDefault();
+    google.script.run
+      .withSuccessHandler(function() {
+        showToast('Settings saved!', 'success');
+        loadAdminData();
+      })
+      .withFailureHandler(err => showToast(err.message, 'error'))
+      .adminSaveSettings({
+        ShopName: document.getElementById('setShopName').value,
+        ShopNameHI: document.getElementById('setShopNameHI').value,
+        ShopTagline: document.getElementById('setTagline').value,
+        ShopAddress: document.getElementById('setAddress').value,
+        ShopPhone: document.getElementById('setPhone').value,
+        ShopWhatsApp: document.getElementById('setWa').value,
+        AdminEmail: document.getElementById('setAdminEmail').value,
+        CustomerWebAppUrl: document.getElementById('setWebAppUrl').value
+      });
+  }
+
+  function autoCalcQuotePrice(totalSqFt) {
+    const rate = Number(document.getElementById('calcRateInput').value || 0);
+    if (rate > 0) {
+      const est = Math.round(totalSqFt * rate);
+      document.getElementById('qrEstPrice').value = est;
+      document.getElementById('qrFinalPrice').value = est;
+    }
+  }
+
+  function printQuoteBill(quotationId) {
+    const q = ADMIN_STATE.data.quotations.find(item => item.QuotationID === quotationId);
+    if (!q) return;
+    const s = ADMIN_STATE.data.settings || {};
+    const price = Number(document.getElementById('qrFinalPrice')?.value || q.FinalPrice || q.EstimatedPrice || 0);
+    const deliv = Number(document.getElementById('qrDelivery')?.value || q.DeliveryCharges || 0);
+    const total = price + deliv;
+    openPrintWindow(
+      'Quotation Estimate — ' + q.QuotationID,
+      '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #0B132B;padding-bottom:12px;margin-bottom:16px;">' +
+        '<div><h2 style="margin:0;color:#0B132B;">' + esc(s.ShopName || 'Gulshan Steel Furnitures') + '</h2>' +
+        '<div style="font-size:12px;color:#475569;">' + esc(s.ShopAddress || '') + '</div>' +
+        '<div style="font-size:12px;color:#475569;">Phone: ' + esc(s.ShopPhone || '') + (s.ShopGST ? ' | GST: ' + esc(s.ShopGST) : '') + '</div></div>' +
+        '<div style="text-align:right;"><strong style="font-size:18px;color:#F97316;">ESTIMATE</strong><div>' + esc(q.QuotationID) + '</div><div style="font-size:12px;">' + formatDate(q.CreatedAt) + '</div></div>' +
+      '</div>' +
+      '<p><strong>Customer:</strong> ' + esc(q.CustomerName) + ' (' + esc(q.Phone) + ')<br><strong>Location:</strong> ' + esc(q.Location) + '</p>' +
+      '<table style="width:100%;border-collapse:collapse;margin:16px 0;" border="1" cellpadding="8">' +
+        '<tr style="background:#F1F5F9;"><th>Item / Design</th><th>Size</th><th>Qty</th><th>Amount</th></tr>' +
+        '<tr><td>' + esc(q.Category + ' — ' + (q.DesignName || q.ProductID)) + '<br><small>' + esc(q.Material + ', ' + q.Colour) + '</small></td>' +
+        '<td>' + esc(q.Width + ' x ' + q.Height + ' ' + q.Unit) + '</td><td>' + esc(q.Quantity) + '</td><td>₹' + price.toLocaleString('en-IN') + '</td></tr>' +
+        (deliv ? '<tr><td colspan="3" align="right">Delivery / Fitting Charges</td><td>₹' + deliv.toLocaleString('en-IN') + '</td></tr>' : '') +
+        '<tr><td colspan="3" align="right"><strong>Total Estimated Amount</strong></td><td><strong>₹' + total.toLocaleString('en-IN') + '</strong></td></tr>' +
+      '</table>' +
+      '<p style="font-size:12px;color:#475569;">Estimated Delivery: ' + esc(q.EstimatedCompletionDate || '7-10 Days') + '</p>'
+    );
+  }
+
+  function printOrderInvoice(orderId) {
+    const o = ADMIN_STATE.data.orders.find(item => item.OrderID === orderId);
+    if (!o) return;
+    const s = ADMIN_STATE.data.settings || {};
+    openPrintWindow(
+      'Bill / Invoice — ' + o.OrderID,
+      '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #0B132B;padding-bottom:12px;margin-bottom:16px;">' +
+        '<div><h2 style="margin:0;color:#0B132B;">' + esc(s.ShopName || 'Gulshan Steel Furnitures') + '</h2>' +
+        '<div style="font-size:12px;color:#475569;">' + esc(s.ShopAddress || '') + '</div>' +
+        '<div style="font-size:12px;color:#475569;">Phone: ' + esc(s.ShopPhone || '') + (s.ShopGST ? ' | GST: ' + esc(s.ShopGST) : '') + '</div></div>' +
+        '<div style="text-align:right;"><strong style="font-size:18px;color:#F97316;">INVOICE / BILL</strong><div>' + esc(o.OrderID) + '</div><div style="font-size:12px;">Ref: ' + esc(o.QuotationID) + '</div></div>' +
+      '</div>' +
+      '<p><strong>Customer:</strong> ' + esc(o.CustomerName) + ' (' + esc(o.Phone) + ')</p>' +
+      '<table style="width:100%;border-collapse:collapse;margin:16px 0;" border="1" cellpadding="8">' +
+        '<tr style="background:#F1F5F9;"><th>Order Details</th><th>Total Amount</th><th>Paid</th><th>Balance Due</th></tr>' +
+        '<tr><td>' + esc(o.ProductSummary) + '</td><td>₹' + Number(o.TotalAmount).toLocaleString('en-IN') + '</td>' +
+        '<td>₹' + Number(o.PaidAmount).toLocaleString('en-IN') + '</td><td><strong>₹' + Number(o.RemainingAmount).toLocaleString('en-IN') + '</strong></td></tr>' +
+      '</table>' +
+      '<p style="font-size:12px;">Payment Status: <strong>' + esc(o.PaymentStatus) + '</strong> | Order Status: <strong>' + esc(o.OrderStatus) + '</strong></p>'
+    );
+  }
+
+  function printJobCard(quotationId) {
+    const q = ADMIN_STATE.data.quotations.find(item => item.QuotationID === quotationId);
+    if (!q) return;
+    openPrintWindow(
+      'Workshop Job Card — ' + q.QuotationID,
+      '<div style="border:2px dashed #0B132B;padding:18px;">' +
+        '<h2 style="margin:0 0 8px;color:#0B132B;">WORKSHOP JOB CARD (MISTRI SLIP)</h2>' +
+        '<div style="font-size:14px;margin-bottom:12px;"><strong>Ref ID:</strong> ' + esc(q.QuotationID) + ' | <strong>Due:</strong> ' + esc(q.EstimatedCompletionDate || 'ASAP') + '</div>' +
+        (q.DesignImageURL ? '<img src="' + esc(q.DesignImageURL) + '" style="width:200px;height:150px;object-fit:contain;border:1px solid #CBD5E1;margin-bottom:12px;">' : '') +
+        '<table style="width:100%;border-collapse:collapse;" border="1" cellpadding="8">' +
+          '<tr><td><strong>Category / Design</strong></td><td>' + esc(q.Category + ' (' + q.ProductID + ')') + '</td></tr>' +
+          '<tr><td><strong>Measurements</strong></td><td><strong>' + esc(q.Width + ' x ' + q.Height + (q.Depth ? ' x ' + q.Depth : '') + ' ' + q.Unit) + '</strong></td></tr>' +
+          '<tr><td><strong>Quantity</strong></td><td><strong>' + esc(q.Quantity) + '</strong></td></tr>' +
+          '<tr><td><strong>Material</strong></td><td>' + esc(q.Material) + '</td></tr>' +
+          '<tr><td><strong>Colour / Finish</strong></td><td>' + esc(q.Colour) + '</td></tr>' +
+          '<tr><td><strong>Notes / Work</strong></td><td>' + esc(q.Requirements || 'Standard fabrication') + '</td></tr>' +
+        '</table>' +
+      '</div>'
+    );
+  }
+
+  function openPrintWindow(title, bodyHtml) {
+    const w = window.open('', '_blank', 'width=800,height=700');
+    if (!w) { showToast('Please allow popups to print PDF.', 'error'); return; }
+    w.document.write('<!DOCTYPE html><html><head><title>' + esc(title) + '</title>' +
+      '<style>body{font-family:Arial,sans-serif;padding:24px;color:#0B132B;}@media print{button{display:none;}}</style></head>' +
+      '<body>' + bodyHtml + '<div style="margin-top:20px;"><button onclick="window.print()" style="padding:10px 18px;background:#F97316;color:#fff;border:none;border-radius:6px;cursor:pointer;">Print / Save as PDF</button></div></body></html>');
+    w.document.close();
+  }
+
+  // Helpers
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function formatWaPhone(phone) {
+    const d = String(phone || '').replace(/\D/g, '');
+    return d.length === 10 ? '91' + d : d;
+  }
+  function formatDate(iso) {
+    if (!iso) return '';
+    return String(iso).slice(0, 10);
+  }
+  function statusBadgeClass(s) {
+    if (s === 'Quoted' || s === 'Accepted') return 'badge-quoted';
+    if (s === 'Order Confirmed' || s === 'In Production') return 'badge-confirmed';
+    if (s === 'Completed') return 'badge-completed';
+    if (s === 'Rejected') return 'badge-rejected';
+    return 'badge-pending';
+  }
+  function payBadgeClass(s) {
+    if (s === 'Paid') return 'badge-paid';
+    if (s === 'Partially Paid') return 'badge-pending';
+    return 'badge-unpaid';
+  }
+  function showToast(msg, type) {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+</script>

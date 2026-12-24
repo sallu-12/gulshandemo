@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Owner Admin Dashboard | Gulshan Steel Furnitures</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+
+  <!-- Admin Topbar -->
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Owner Admin Dashboard</div>
+          <div class="brand-sub" id="adminEmailLabel">Verifying session...</div>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-btn active" data-tab="overview" onclick="switchAdminTab('overview')">Overview</button>
+        <button class="nav-btn" data-tab="quotations" onclick="switchAdminTab('quotations')">Quotations</button>
+        <button class="nav-btn" data-tab="orders" onclick="switchAdminTab('orders')">Orders &amp; Payments</button>
+        <button class="nav-btn" data-tab="products" onclick="switchAdminTab('products')">Products</button>
+        <button class="nav-btn" data-tab="qrcodes" onclick="switchAdminTab('qrcodes')">QR Codes</button>
+        <button class="nav-btn" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="loadAdminData()">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <main class="container section">
+    <!-- KPI Strip (Always visible on Overview) -->
+    <section id="tab-overview" class="view-section active">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Business Overview</h2>
+          <p class="section-sub">Live metrics from your Google Sheets database</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total Products</div><div class="kpi-val" id="kpiProducts">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Quotations</div><div class="kpi-val" id="kpiQuotes">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending Quotes</div><div class="kpi-val" style="color:var(--orange-600);" id="kpiPending">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Confirmed Orders</div><div class="kpi-val" id="kpiConfirmed">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Outstanding Due</div><div class="kpi-val" style="color:var(--red-600);" id="kpiOutstanding">-</div></div>
+        <div class="kpi-card"><div class="kpi-label">Completed Orders</div><div class="kpi-val" style="color:var(--green-600);" id="kpiCompleted">-</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px;font-size:16px;">Recent Quotation Requests</h3>
+        <div class="table-wrap" id="recentQuotesTable">Loading...</div>
+      </div>
+    </section>
+
+    <!-- TAB: QUOTATIONS -->
+    <section id="tab-quotations" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Quotation Management</h2>
+          <p class="section-sub">Review measurements, set pricing, update status, and send WhatsApp quotes</p>
+        </div>
+        <select id="quoteStatusFilter" class="select" style="max-width:200px;" onchange="renderQuotationsTable()">
+          <option value="All">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Under Review">Under Review</option>
+          <option value="Quoted">Quoted</option>
+          <option value="Accepted">Accepted</option>
+          <option value="Rejected">Rejected</option>
+          <option value="Order Confirmed">Order Confirmed</option>
+          <option value="In Production">In Production</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+      <div class="card table-wrap" id="quotationsTableWrap">Loading quotations...</div>
+    </section>
+
+    <!-- TAB: ORDERS & PAYMENTS -->
+    <section id="tab-orders" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Orders &amp; Payment Tracking</h2>
+          <p class="section-sub">Record advance/partial payments, view payment history, and send WhatsApp reminders</p>
+        </div>
+      </div>
+      <div class="card table-wrap" id="ordersTableWrap">Loading orders...</div>
+    </section>
+
+    <!-- TAB: PRODUCTS -->
+    <section id="tab-products" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Product Catalogue Manager</h2>
+          <p class="section-sub">Add, edit, or remove designs — updates reflect immediately for customers</p>
+        </div>
+        <button class="btn btn-primary" onclick="openProductEditor()">+ Add Product</button>
+      </div>
+      <div class="product-grid" id="adminProductGrid">Loading products...</div>
+    </section>
+
+    <!-- TAB: QR CODES -->
+    <section id="tab-qrcodes" class="view-section">
+      <div class="section-header no-print">
+        <div>
+          <h2 class="section-title">Shop &amp; Catalogue QR Codes</h2>
+          <p class="section-sub">Print and display these QR codes inside your shop or on visiting cards</p>
+        </div>
+        <button class="btn btn-navy" onclick="window.print()">Print All QR Cards</button>
+      </div>
+
+      <div class="card no-print" style="margin-bottom:18px;">
+        <div class="form-grid form-grid-2" style="align-items:end;">
+          <div class="form-group">
+            <label for="qrBaseUrlInput">Customer Web App URL (for QR links)</label>
+            <input type="url" id="qrBaseUrlInput" class="input" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div class="form-group">
+            <label for="qrProductSelect">Generate QR for Individual Product Design</label>
+            <div style="display:flex;gap:8px;">
+              <select id="qrProductSelect" class="select"></select>
+              <button class="btn btn-primary" onclick="generateProductQrCard()">Generate</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="customProductQrWrap" style="margin-bottom:18px;display:none;"></div>
+      <div class="product-grid" id="qrCardsGrid"></div>
+    </section>
+
+    <!-- TAB: SETTINGS -->
+    <section id="tab-settings" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Shop Settings</h2>
+          <p class="section-sub">Configure shop name, contact numbers, and admin email</p>
+        </div>
+      </div>
+      <form class="card" style="max-width:720px;" onsubmit="saveShopSettings(event)">
+        <div class="form-grid form-grid-2">
+          <div class="form-group"><label>Shop Name (English)</label><input id="setShopName" class="input" required></div>
+          <div class="form-group"><label>Shop Name (Hindi)</label><input id="setShopNameHI" class="input"></div>
+          <div class="form-group"><label>Tagline</label><input id="setTagline" class="input"></div>
+          <div class="form-group"><label>Shop Phone (Call Now)</label><input id="setPhone" class="input" required></div>
+          <div class="form-group"><label>WhatsApp Number (with country code, e.g. 919876543210)</label><input id="setWa" class="input" required></div>
+          <div class="form-group"><label>Owner Admin Google Email</label><input id="setAdminEmail" type="email" class="input" required></div>
+        </div>
+        <div class="form-group" style="margin-top:14px;"><label>Shop Address</label><input id="setAddress" class="input" required></div>
+        <div class="form-group" style="margin-top:14px;"><label>Customer Web App URL (used in QR Codes)</label><input id="setWebAppUrl" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec"></div>
+        <div style="margin-top:18px;">
+          <button type="submit" class="btn btn-primary">Save Shop Settings</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Nav for Admin -->
+  <nav class="bottom-nav no-print">
+    <button class="bottom-nav-item active" data-tab="overview" onclick="switchAdminTab('overview')"><span>Overview</span></button>
+    <button class="bottom-nav-item" data-tab="quotations" onclick="switchAdminTab('quotations')"><span>Quotes</span></button>
+    <button class="bottom-nav-item" data-tab="orders" onclick="switchAdminTab('orders')"><span>Orders</span></button>
+    <button class="bottom-nav-item" data-tab="products" onclick="switchAdminTab('products')"><span>Products</span></button>
+    <button class="bottom-nav-item" data-tab="qrcodes" onclick="switchAdminTab('qrcodes')"><span>QR</span></button>
+  </nav>
+
+  <!-- Modal: Add/Edit Product -->
+  <div class="modal-backdrop" id="prodModal" onclick="if(event.target===this) closeModal('prodModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="prodModalTitle">Add Product</h3>
+        <button class="modal-close" onclick="closeModal('prodModal')">&times;</button>
+      </div>
+      <form class="modal-body" onsubmit="saveProductForm(event)">
+        <input type="hidden" id="pIsEdit" value="false">
+        <div class="form-grid form-grid-2">
+          <div class="form-group"><label>Product / Design ID (blank = auto)</label><input id="pId" class="input" placeholder="e.g. ALM-003"></div>
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="pCat" class="select" required>
+              <option value="Almari">Almari</option>
+              <option value="Gate">Gate</option>
+              <option value="Grill">Grill</option>
+              <option value="Rolling Shutter">Rolling Shutter</option>
+              <option value="Cooler">Cooler</option>
+              <option value="Fabrication & Sheds">Fabrication &amp; Sheds</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:12px;"><label>Product Name *</label><input id="pName" class="input" required></div>
+        <div class="form-group" style="margin-top:12px;"><label>Description</label><textarea id="pDesc" class="textarea" rows="2"></textarea></div>
+        <div class="form-grid form-grid-2" style="margin-top:12px;">
+          <div class="form-group"><label>Material Details *</label><input id="pMaterial" class="input" placeholder="e.g. 18 Gauge TATA Steel" required></div>
+          <div class="form-group"><label>Available Colours</label><input id="pColour" class="input" placeholder="e.g. Matte Black, Grey"></div>
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+          <label>Availability</label>
+          <select id="pAvail" class="select">
+            <option value="Custom Size Available">Custom Size Available</option>
+            <option value="In Stock & Custom Size">In Stock &amp; Custom Size</option>
+            <option value="Made to Order">Made to Order</option>
+            <option value="Out of Stock">Out of Stock</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+          <label>Upload Product Photo (JPG/PNG/WEBP, max 5 MB)</label>
+          <input type="file" id="pPhotoInput" class="input" accept="image/jpeg,image/png,image/webp" onchange="handleAdminProductPhoto(event)">
+          <img id="pPhotoPreview" style="max-height:130px;margin-top:8px;border-radius:8px;display:none;" alt="Preview">
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('prodModal')">Cancel</button>
+          <button type="submit" id="pSaveBtn" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Review & Price Quotation -->
+  <div class="modal-backdrop" id="quoteModal" onclick="if(event.target===this) closeModal('quoteModal')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="qmTitle">Manage Quotation</h3>
+        <button class="modal-close" onclick="closeModal('quoteModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="qmBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Record Payment & History -->
+  <div class="modal-backdrop" id="payModal" onclick="if(event.target===this) closeModal('payModal')">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="payModalTitle">Order Payments</h3>
+        <button class="modal-close" onclick="closeModal('payModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="payModalBody"></div>
+    </div>
+  </div>
+
+  <?!= include('AdminJavaScript'); ?>
+</body>
+</html>

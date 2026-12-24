@@ -1,0 +1,603 @@
+<script>
+  const APP_STATE = {
+    lang: 'en',
+    settings: {},
+    categories: [],
+    products: [],
+    activeCategory: 'All',
+    favourites: [],
+    photoPayload: null
+  };
+
+  const I18N = {
+    en: {
+      nav_home: 'Home',
+      nav_catalogue: 'Catalogue',
+      nav_quote: 'Get Quotation',
+      nav_track: 'Track Order',
+      hero_badge: 'Heavy-Duty Custom Steel Fabrication',
+      btn_browse: 'Browse Catalogue',
+      btn_free_quote: 'Get Free Quotation',
+      btn_call_now: 'Call Now',
+      btn_whatsapp: 'WhatsApp',
+      sec_categories: 'Our Fabrication Categories',
+      sec_categories_sub: 'Tap a category to explore custom-built designs',
+      cat_title: 'Design Catalogue',
+      cat_sub: 'Select a design to view full details or request a custom quotation',
+      btn_quote_favs: 'Quote Selected',
+      quote_title: 'Request Free Custom Quotation',
+      quote_sub: 'Share your measurements or upload a reference photo for an accurate price estimate',
+      quote_success_title: 'Quotation Request Submitted!',
+      quote_success_msg: 'Thank you. Our fabrication team will review your measurements and contact you shortly.',
+      btn_wa_owner: 'Message Owner on WhatsApp',
+      btn_new_quote: 'Submit Another Request',
+      lbl_name: 'Customer Name',
+      lbl_phone: 'Mobile Number',
+      lbl_category: 'Product Category',
+      lbl_design: 'Selected Design ID',
+      lbl_width: 'Width',
+      lbl_height: 'Height',
+      lbl_depth: 'Depth (Optional)',
+      lbl_unit: 'Measurement Unit',
+      lbl_qty: 'Quantity',
+      lbl_material: 'Material Preference',
+      lbl_colour: 'Colour Preference',
+      lbl_location: 'Delivery Location / Area',
+      lbl_req: 'Additional Requirements',
+      lbl_photo: 'Upload Reference Photo (Optional, Max 5 MB)',
+      lbl_tap_upload: 'Tap to upload your own design photo',
+      btn_submit_quote: 'Submit Quotation Request'
+    },
+    hi: {
+      nav_home: 'होम',
+      nav_catalogue: 'कैटलॉग',
+      nav_quote: 'कोटेशन लें',
+      nav_track: 'स्टेटस देखें',
+      hero_badge: 'मजबूत और कस्टम स्टील फैब्रिकेशन',
+      btn_browse: 'डिज़ाइन देखें',
+      btn_free_quote: 'फ्री कोटेशन पाएं',
+      btn_call_now: 'कॉल करें',
+      btn_whatsapp: 'व्हाट्सएप',
+      sec_categories: 'हमारी श्रेणियाँ',
+      sec_categories_sub: 'कस्टम डिज़ाइन देखने के लिए श्रेणी चुनें',
+      cat_title: 'डिज़ाइन कैटलॉग',
+      cat_sub: 'पूरी जानकारी देखने या कोटेशन मांगने के लिए डिज़ाइन चुनें',
+      btn_quote_favs: 'चयनित का कोटेशन',
+      quote_title: 'फ्री कस्टम कोटेशन फॉर्म',
+      quote_sub: 'सटीक कीमत जानने के लिए माप लिखें या अपनी फोटो अपलोड करें',
+      quote_success_title: 'कोटेशन अनुरोध सफलतापूर्वक भेजा गया!',
+      quote_success_msg: 'धन्यवाद। हमारी टीम आपके माप की जांच करके जल्द ही आपसे संपर्क करेगी।',
+      btn_wa_owner: 'मालिक को व्हाट्सएप करें',
+      btn_new_quote: 'नया अनुरोध भेजें',
+      lbl_name: 'ग्राहक का नाम',
+      lbl_phone: 'मोबाइल नंबर',
+      lbl_category: 'प्रोडक्ट श्रेणी',
+      lbl_design: 'चयनित डिज़ाइन ID',
+      lbl_width: 'चौड़ाई (Width)',
+      lbl_height: 'ऊंचाई (Height)',
+      lbl_depth: 'गहराई (वैकल्पिक)',
+      lbl_unit: 'माप की इकाई',
+      lbl_qty: 'मात्रा (Quantity)',
+      lbl_material: 'मटेरियल पसंद',
+      lbl_colour: 'रंग पसंद',
+      lbl_location: 'डिलीवरी पता / क्षेत्र',
+      lbl_req: 'अतिरिक्त जानकारी',
+      lbl_photo: 'संदर्भ फोटो अपलोड करें (वैकल्पिक, अधिकतम 5 MB)',
+      lbl_tap_upload: 'अपनी डिज़ाइन की फोटो अपलोड करने के लिए टैप करें',
+      btn_submit_quote: 'कोटेशन अनुरोध सबमिट करें'
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    loadPublicData();
+  });
+
+  function loadPublicData() {
+    google.script.run
+      .withSuccessHandler(function(data) {
+        APP_STATE.settings = data.settings || {};
+        APP_STATE.categories = data.categories || [];
+        APP_STATE.products = data.products || [];
+
+        applyShopSettings();
+        renderHomeCategories();
+        renderCategoryChips();
+        populateQuoteCategories();
+
+        // Handle QR code deep links
+        const init = window.INITIAL_PARAMS || {};
+        if (init.category && init.category !== 'All') {
+          APP_STATE.activeCategory = init.category;
+          renderCategoryChips();
+        }
+        renderCatalogue();
+
+        if (init.design) {
+          const found = APP_STATE.products.find(p => p.ProductID === init.design);
+          switchView('catalogue');
+          if (found) openProductModal(found.ProductID);
+        } else if (init.view === 'catalogue' || (init.category && init.category !== 'All')) {
+          switchView('catalogue');
+        } else if (init.view === 'quote') {
+          openQuoteForm(init.category !== 'All' ? init.category : '', init.design || '');
+        }
+      })
+      .withFailureHandler(function(err) {
+        showToast('Failed to load showroom data: ' + err.message, 'error');
+      })
+      .getPublicShopData();
+  }
+
+  function applyShopSettings() {
+    const s = APP_STATE.settings;
+    const displayName = (APP_STATE.lang === 'hi' && s.ShopNameHI) ? s.ShopNameHI : (s.ShopName || 'Gulshan Steel Furnitures');
+    document.getElementById('headerShopName').textContent = displayName;
+    document.getElementById('heroShopName').textContent = displayName;
+    document.getElementById('heroTagline').textContent = s.ShopTagline || '';
+    document.getElementById('heroAddress').textContent = s.ShopAddress || '';
+
+    const logoImg = document.getElementById('headerShopLogo');
+    const logoFallback = document.getElementById('headerShopLogoFallback');
+    if (s.ShopLogoURL) {
+      logoImg.src = s.ShopLogoURL;
+      logoImg.style.display = 'block';
+      logoFallback.style.display = 'none';
+    }
+
+    const gstEl = document.getElementById('heroGstBadge');
+    if (gstEl && s.ShopGST) {
+      gstEl.textContent = '• GST: ' + s.ShopGST;
+    }
+
+    const mapEl = document.getElementById('heroMapLink');
+    const mapMobEl = document.getElementById('heroMapBtnMobile');
+    if (mapEl && s.ShopMapURL) {
+      mapEl.href = s.ShopMapURL;
+      mapEl.style.display = 'inline';
+    }
+    if (mapMobEl && s.ShopMapURL) {
+      mapMobEl.href = s.ShopMapURL;
+    }
+
+    const cleanPhone = String(s.ShopPhone || '').replace(/\s+/g, '');
+    document.getElementById('heroCallBtn').href = 'tel:' + cleanPhone;
+    document.getElementById('bottomCallBtn').href = 'tel:' + cleanPhone;
+
+    const waNum = String(s.ShopWhatsApp || '').replace(/\D/g, '');
+    const waUrl = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent('Namaste Gulshan Steel Furnitures! I would like to enquire about custom steel fabrication.');
+    document.getElementById('heroWaBtn').href = waUrl;
+    document.getElementById('floatingWaBtn').href = waUrl;
+  }
+
+  function toggleLanguage() {
+    APP_STATE.lang = APP_STATE.lang === 'en' ? 'hi' : 'en';
+    const dict = I18N[APP_STATE.lang];
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+    applyShopSettings();
+    renderHomeCategories();
+    renderCategoryChips();
+    renderCatalogue();
+  }
+
+  function switchView(viewName) {
+    document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById('view-' + viewName);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.nav-btn, .bottom-nav-item').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-view') === viewName);
+    });
+    if (viewName === 'catalogue' && APP_STATE.products.length) {
+      renderCatalogue();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderHomeCategories() {
+    const grid = document.getElementById('homeCategoryGrid');
+    if (!APP_STATE.categories.length) {
+      grid.innerHTML = '<div class="empty-state">No categories available.</div>';
+      return;
+    }
+    grid.innerHTML = APP_STATE.categories.map(function(cat) {
+      const name = (APP_STATE.lang === 'hi' && cat.CategoryNameHI) ? cat.CategoryNameHI : cat.CategoryName;
+      const catProducts = APP_STATE.products.filter(p => p.Category === cat.CategoryName);
+      const thumbUrl = catProducts.length ? catProducts[0].ImageURL : '';
+      return '<div class="category-card" onclick="selectCategoryAndBrowse(\'' + escapeHtml(cat.CategoryName) + '\')">' +
+        '<div class="category-thumb">' +
+          '<img src="' + escapeHtml(thumbUrl) + '" alt="' + escapeHtml(name) + '" loading="lazy" onerror="if(this.src.indexOf(\'-1000x1000\')!==-1)this.src=this.src.replace(\'-1000x1000\',\'-500x500\');">' +
+        '</div>' +
+        '<div class="category-label">' +
+          '<h3>' + escapeHtml(name) + '</h3>' +
+          '<span class="category-count">' + catProducts.length + ' Designs</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function selectCategoryAndBrowse(catName) {
+    APP_STATE.activeCategory = catName;
+    renderCategoryChips();
+    renderCatalogue();
+    switchView('catalogue');
+  }
+
+  function renderCategoryChips() {
+    const container = document.getElementById('categoryChips');
+    const chips = [
+      { id: 'All', label: (APP_STATE.lang === 'hi' ? 'सभी' : 'All Designs') + ' (' + APP_STATE.products.length + ')' }
+    ];
+    APP_STATE.categories.forEach(c => {
+      const count = APP_STATE.products.filter(p => p.Category === c.CategoryName).length;
+      const baseName = (APP_STATE.lang === 'hi' && c.CategoryNameHI) ? c.CategoryNameHI : c.CategoryName;
+      chips.push({
+        id: c.CategoryName,
+        label: baseName + ' (' + count + ')'
+      });
+    });
+    chips.push({
+      id: 'Favourites',
+      label: '♥ ' + (APP_STATE.lang === 'hi' ? 'पसंदीदा' : 'Favourites') + ' (' + APP_STATE.favourites.length + ')',
+      isFav: true
+    });
+
+    container.innerHTML = chips.map(ch => {
+      const active = APP_STATE.activeCategory === ch.id ? ' active' : '';
+      const favCls = ch.isFav ? ' chip-fav' : '';
+      return '<button class="chip' + favCls + active + '" onclick="setActiveCategory(\'' + escapeHtml(ch.id) + '\')">' + escapeHtml(ch.label) + '</button>';
+    }).join('');
+  }
+
+  function setActiveCategory(cat) {
+    APP_STATE.activeCategory = cat;
+    renderCategoryChips();
+    renderCatalogue();
+  }
+
+  function renderCatalogue() {
+    const grid = document.getElementById('productGrid');
+    const query = (document.getElementById('catalogueSearch').value || '').trim().toLowerCase();
+
+    const filtered = APP_STATE.products.filter(function(p) {
+      if (APP_STATE.activeCategory === 'Favourites') {
+        if (APP_STATE.favourites.indexOf(p.ProductID) === -1) return false;
+      } else if (APP_STATE.activeCategory !== 'All') {
+        if (p.Category !== APP_STATE.activeCategory) return false;
+      }
+      if (!query) return true;
+      const hay = (p.ProductID + ' ' + p.ProductName + ' ' + p.Category + ' ' + p.Description + ' ' + p.Material).toLowerCase();
+      return hay.indexOf(query) !== -1;
+    });
+
+    const favBtn = document.getElementById('quoteFavsBtn');
+    document.getElementById('favCountBadge').textContent = APP_STATE.favourites.length;
+    favBtn.style.display = APP_STATE.favourites.length > 0 ? 'inline-flex' : 'none';
+
+    if (!filtered.length) {
+      grid.className = 'product-grid';
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No matching designs found. Try clearing your search or selecting another category.</div>';
+      return;
+    }
+
+    // Group into Category Sections when viewing "All"
+    if (APP_STATE.activeCategory === 'All') {
+      grid.className = '';
+      const catOrder = APP_STATE.categories.map(c => c.CategoryName);
+      const grouped = {};
+      filtered.forEach(p => {
+        if (!grouped[p.Category]) grouped[p.Category] = [];
+        grouped[p.Category].push(p);
+      });
+      const orderedCats = Object.keys(grouped).sort((a, b) => {
+        const ia = catOrder.indexOf(a);
+        const ib = catOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      grid.innerHTML = orderedCats.map(catName => {
+        const catObj = APP_STATE.categories.find(c => c.CategoryName === catName);
+        const title = (APP_STATE.lang === 'hi' && catObj && catObj.CategoryNameHI) ? catObj.CategoryNameHI : catName;
+        const items = grouped[catName];
+        return '<div class="catalogue-section">' +
+          '<div class="catalogue-section-header">' +
+            '<h3 class="catalogue-section-title">' + escapeHtml(title) + '</h3>' +
+            '<span class="catalogue-section-count">' + items.length + ' Designs</span>' +
+          '</div>' +
+          '<div class="product-grid">' + items.map(renderProductCardHtml).join('') + '</div>' +
+        '</div>';
+      }).join('');
+      return;
+    }
+
+    grid.className = 'product-grid';
+    grid.innerHTML = filtered.map(renderProductCardHtml).join('');
+  }
+
+  function renderProductCardHtml(p) {
+    const isFav = APP_STATE.favourites.indexOf(p.ProductID) !== -1;
+    const rateMatch = String(p.ProductName || '').match(/\((₹[^)]+)\)/);
+    const cleanName = String(p.ProductName || '').replace(/\s*\(₹[^)]+\)/, '');
+    const rateHtml = rateMatch ? '<span class="rate-pill">' + escapeHtml(rateMatch[1]) + '</span>' : '<span class="rate-pill">Custom Quote</span>';
+
+    return '<article class="product-card">' +
+      '<div class="product-img-wrap" onclick="openProductModal(\'' + escapeHtml(p.ProductID) + '\')">' +
+        '<img src="' + escapeHtml(p.ImageURL) + '" alt="' + escapeHtml(cleanName) + '" loading="lazy" onerror="if(this.src.indexOf(\'-1000x1000\')!==-1)this.src=this.src.replace(\'-1000x1000\',\'-500x500\');">' +
+        '<span class="design-badge">' + escapeHtml(p.ProductID) + '</span>' +
+        rateHtml +
+        '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="event.stopPropagation();toggleFavourite(\'' + escapeHtml(p.ProductID) + '\')" title="Save to Favourites">' +
+          (isFav ? '♥' : '♡') +
+        '</button>' +
+      '</div>' +
+      '<div class="product-body">' +
+        '<div class="product-cat">' + escapeHtml(p.Category) + '</div>' +
+        '<h3 class="product-title">' + escapeHtml(cleanName) + '</h3>' +
+        '<p class="product-desc">' + escapeHtml(p.Description) + '</p>' +
+        '<div class="product-specs">' +
+          '<div class="product-spec-row"><span class="product-spec-label">Material</span><span class="product-spec-val">' + escapeHtml(p.Material) + '</span></div>' +
+          '<div class="product-spec-row"><span class="product-spec-label">Colours</span><span class="product-spec-val">' + escapeHtml(p.Colour) + '</span></div>' +
+          '<div class="product-spec-row"><span class="product-spec-label">Sizing</span><span class="product-spec-val">' + escapeHtml(p.Availability) + '</span></div>' +
+        '</div>' +
+        '<div class="product-actions">' +
+          '<button class="btn btn-outline btn-sm" onclick="openProductModal(\'' + escapeHtml(p.ProductID) + '\')">View</button>' +
+          '<button class="btn btn-primary btn-sm" onclick="openQuoteForm(\'' + escapeHtml(p.Category) + '\', \'' + escapeHtml(p.ProductID) + '\')">Get Quote</button>' +
+          '<a class="btn btn-whatsapp btn-sm btn-wa-icon" target="_blank" rel="noopener" title="WhatsApp Enquiry" href="' + buildProductWaUrl(p) + '">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+          '</a>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function toggleFavourite(productId) {
+    const idx = APP_STATE.favourites.indexOf(productId);
+    if (idx === -1) {
+      APP_STATE.favourites.push(productId);
+      showToast('Added ' + productId + ' to favourites', 'success');
+    } else {
+      APP_STATE.favourites.splice(idx, 1);
+    }
+    renderCategoryChips();
+    renderCatalogue();
+  }
+
+  function requestQuoteForFavourites() {
+    if (!APP_STATE.favourites.length) return;
+    const first = APP_STATE.products.find(p => p.ProductID === APP_STATE.favourites[0]);
+    openQuoteForm(first ? first.Category : '', first ? first.ProductID : '');
+    if (APP_STATE.favourites.length > 1) {
+      document.getElementById('qRequirements').value = 'Interested in favourite designs: ' + APP_STATE.favourites.join(', ');
+    }
+  }
+
+  function openProductModal(productId) {
+    const p = APP_STATE.products.find(item => item.ProductID === productId);
+    if (!p) return;
+    document.getElementById('pmTitle').textContent = p.ProductID + ' — ' + p.ProductName;
+    document.getElementById('pmBody').innerHTML =
+      '<div style="background:#0B132B;border-radius:12px;overflow:hidden;margin-bottom:16px;">' +
+        '<img src="' + escapeHtml(p.ImageURL) + '" alt="' + escapeHtml(p.ProductName) + '" style="width:100%;max-height:460px;object-fit:contain;display:block;" onerror="if(this.src.indexOf(\'-1000x1000\')!==-1)this.src=this.src.replace(\'-1000x1000\',\'-500x500\');">' +
+      '</div>' +
+      '<p style="color:#475569;margin:0 0 14px;">' + escapeHtml(p.Description) + '</p>' +
+      '<div class="product-specs" style="margin-bottom:16px;">' +
+        '<div class="product-spec-row"><span class="product-spec-label">Category</span><span class="product-spec-val">' + escapeHtml(p.Category) + '</span></div>' +
+        '<div class="product-spec-row"><span class="product-spec-label">Material</span><span class="product-spec-val">' + escapeHtml(p.Material) + '</span></div>' +
+        '<div class="product-spec-row"><span class="product-spec-label">Available Colours</span><span class="product-spec-val">' + escapeHtml(p.Colour) + '</span></div>' +
+        '<div class="product-spec-row"><span class="product-spec-label">Custom Size</span><span class="product-spec-val">' + escapeHtml(p.Availability) + '</span></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+        '<button class="btn btn-primary" style="flex:1;" onclick="closeProductModal();openQuoteForm(\'' + escapeHtml(p.Category) + '\',\'' + escapeHtml(p.ProductID) + '\')">Request Quotation</button>' +
+        '<a class="btn btn-whatsapp" style="flex:1;" target="_blank" rel="noopener" href="' + buildProductWaUrl(p) + '">WhatsApp Enquiry</a>' +
+      '</div>';
+    document.getElementById('productModal').classList.add('open');
+  }
+
+  function closeProductModal() {
+    document.getElementById('productModal').classList.remove('open');
+  }
+
+  function buildProductWaUrl(p) {
+    const waNum = String(APP_STATE.settings.ShopWhatsApp || '').replace(/\D/g, '');
+    const msg = 'Namaste! I am interested in this design:\n' +
+      'Design ID: ' + p.ProductID + '\n' +
+      'Product: ' + p.ProductName + '\n' +
+      'Category: ' + p.Category + '\n' +
+      'Please share price and custom size details.';
+    return 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg);
+  }
+
+  // Quotation Form Logic
+  function populateQuoteCategories() {
+    const sel = document.getElementById('qCategory');
+    sel.innerHTML = '<option value="">Select Category</option>' +
+      APP_STATE.categories.map(c => '<option value="' + escapeHtml(c.CategoryName) + '">' + escapeHtml(c.CategoryName) + '</option>').join('');
+  }
+
+  function onQuoteCategoryChange(preselectDesignId) {
+    const cat = document.getElementById('qCategory').value;
+    const designSel = document.getElementById('qDesignId');
+    const matching = APP_STATE.products.filter(p => !cat || p.Category === cat);
+    designSel.innerHTML = '<option value="CUSTOM">Custom Design (My Own / New)</option>' +
+      matching.map(p => '<option value="' + escapeHtml(p.ProductID) + '">' + escapeHtml(p.ProductID + ' — ' + p.ProductName) + '</option>').join('');
+    if (preselectDesignId) designSel.value = preselectDesignId;
+  }
+
+  function openQuoteForm(category, designId) {
+    resetQuotationForm();
+    if (category) {
+      document.getElementById('qCategory').value = category;
+    }
+    onQuoteCategoryChange(designId || '');
+    switchView('quote');
+  }
+
+  function handleQuotePhotoSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (allowed.indexOf(file.type) === -1) {
+      showToast('Only JPG, PNG, or WEBP images are allowed.', 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image must be smaller than 5 MB.', 'error');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      APP_STATE.photoPayload = {
+        base64: ev.target.result,
+        mimeType: file.type,
+        name: file.name
+      };
+      const prev = document.getElementById('qPhotoPreview');
+      prev.src = ev.target.result;
+      prev.style.display = 'inline-block';
+      document.getElementById('qPhotoPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleQuoteSubmit(e) {
+    e.preventDefault();
+    const fields = [
+      { id: 'qName', fg: 'fg-name', check: v => v.trim().length >= 2 },
+      { id: 'qPhone', fg: 'fg-phone', check: v => v.replace(/\D/g, '').length >= 10 },
+      { id: 'qCategory', fg: 'fg-category', check: v => v !== '' },
+      { id: 'qWidth', fg: 'fg-width', check: v => Number(v) > 0 },
+      { id: 'qHeight', fg: 'fg-height', check: v => Number(v) > 0 },
+      { id: 'qQuantity', fg: 'fg-qty', check: v => parseInt(v, 10) >= 1 },
+      { id: 'qLocation', fg: 'fg-location', check: v => v.trim().length >= 3 }
+    ];
+
+    let valid = true;
+    fields.forEach(f => {
+      const val = document.getElementById(f.id).value;
+      const ok = f.check(val);
+      document.getElementById(f.fg).classList.toggle('has-error', !ok);
+      if (!ok) valid = false;
+    });
+
+    if (!valid) {
+      showToast('Please fix the highlighted required fields.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('qSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    const payload = {
+      customerName: document.getElementById('qName').value.trim(),
+      phone: document.getElementById('qPhone').value.trim(),
+      category: document.getElementById('qCategory').value,
+      productId: document.getElementById('qDesignId').value || 'CUSTOM',
+      width: document.getElementById('qWidth').value,
+      height: document.getElementById('qHeight').value,
+      depth: document.getElementById('qDepth').value,
+      unit: document.getElementById('qUnit').value,
+      material: document.getElementById('qMaterial').value.trim(),
+      colour: document.getElementById('qColour').value.trim(),
+      quantity: document.getElementById('qQuantity').value,
+      location: document.getElementById('qLocation').value.trim(),
+      requirements: document.getElementById('qRequirements').value.trim(),
+      siteVisit: document.getElementById('qSiteVisit') ? document.getElementById('qSiteVisit').checked : false,
+      photoBase64: APP_STATE.photoPayload ? APP_STATE.photoPayload.base64 : '',
+      photoMimeType: APP_STATE.photoPayload ? APP_STATE.photoPayload.mimeType : '',
+      photoName: APP_STATE.photoPayload ? APP_STATE.photoPayload.name : ''
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = I18N[APP_STATE.lang].btn_submit_quote;
+        document.getElementById('quotationForm').style.display = 'none';
+        document.getElementById('quoteSuccessCard').style.display = 'block';
+        document.getElementById('confirmedQuoteId').textContent = res.quotationId;
+
+        const waNum = String(APP_STATE.settings.ShopWhatsApp || '').replace(/\D/g, '');
+        const waMsg = 'Namaste! I just submitted a quotation request.\n' +
+          'Quotation ID: ' + res.quotationId + '\n' +
+          'Name: ' + payload.customerName + '\n' +
+          'Category: ' + payload.category + ' (' + payload.productId + ')\n' +
+          'Size: ' + payload.width + ' x ' + payload.height + ' ' + payload.unit;
+        document.getElementById('quoteSuccessWaBtn').href = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(waMsg);
+        showToast('Quotation ' + res.quotationId + ' submitted!', 'success');
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = I18N[APP_STATE.lang].btn_submit_quote;
+        showToast('Submission failed: ' + err.message, 'error');
+      })
+      .submitQuotation(payload);
+  }
+
+  function resetQuotationForm() {
+    document.getElementById('quotationForm').reset();
+    document.getElementById('quotationForm').style.display = 'block';
+    document.getElementById('quoteSuccessCard').style.display = 'none';
+    document.querySelectorAll('.form-group').forEach(g => g.classList.remove('has-error'));
+    APP_STATE.photoPayload = null;
+    document.getElementById('qPhotoPreview').style.display = 'none';
+    document.getElementById('qPhotoPlaceholder').style.display = 'block';
+  }
+
+  function handleTrackSubmit(e) {
+    e.preventDefault();
+    const qId = document.getElementById('tQuoteId').value.trim();
+    const last4 = document.getElementById('tPhoneLast4').value.trim();
+    const btn = document.getElementById('trackBtn');
+    const wrap = document.getElementById('trackResultWrap');
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
+    wrap.innerHTML = '';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = 'Check Live Status';
+        wrap.innerHTML = '<div class="card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+            '<strong style="font-size:18px;">' + escapeHtml(res.QuotationID) + '</strong>' +
+            '<span class="badge badge-confirmed">' + escapeHtml(res.Status) + '</span>' +
+          '</div>' +
+          '<div class="product-specs" style="margin-bottom:0;">' +
+            '<div class="product-spec-row"><span class="product-spec-label">Category / Design</span><span class="product-spec-val">' + escapeHtml(res.Category + ' (' + res.ProductID + ')') + '</span></div>' +
+            '<div class="product-spec-row"><span class="product-spec-label">Size &amp; Qty</span><span class="product-spec-val">' + escapeHtml(res.Size + ' • Qty ' + res.Quantity) + '</span></div>' +
+            '<div class="product-spec-row"><span class="product-spec-label">Est. Delivery</span><span class="product-spec-val">' + escapeHtml(res.EstimatedCompletionDate) + '</span></div>' +
+            (res.OrderID ? '<div class="product-spec-row"><span class="product-spec-label">Order ID</span><span class="product-spec-val">' + escapeHtml(res.OrderID + ' (' + res.OrderStatus + ')') + '</span></div>' : '') +
+            (res.PaymentStatus ? '<div class="product-spec-row"><span class="product-spec-label">Payment</span><span class="product-spec-val">' + escapeHtml(res.PaymentStatus) + '</span></div>' : '') +
+          '</div>' +
+        '</div>';
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Check Live Status';
+        wrap.innerHTML = '<div class="empty-state" style="color:var(--red-600);">' + escapeHtml(err.message) + '</div>';
+      })
+      .trackCustomerStatus(qId, last4);
+  }
+
+  function showToast(msg, type) {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+</script>
