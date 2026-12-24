@@ -1026,6 +1026,46 @@
   th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--grey-200); }
   th { background: var(--grey-100); font-weight: 700; color: var(--navy-800); white-space: nowrap; }
 
+  .admin-mobile-list { display: none; }
+  .admin-mobile-card {
+    background: var(--white);
+    border: 1px solid var(--grey-200);
+    border-radius: 12px;
+    padding: 13px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .admin-mobile-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .admin-mobile-meta {
+    font-size: 12.5px;
+    color: var(--grey-600);
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .admin-mobile-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .admin-mobile-actions .btn { flex: 1; min-height: 40px; }
+
+  @media (max-width: 767px) {
+    .admin-desktop-table { display: none; }
+    .admin-mobile-list { display: block; }
+    .kpi-val { font-size: 18px; }
+    .admin-bottom-nav .bottom-nav-item { font-size: 10px; padding: 6px 2px; }
+    #tab-quotations .section-header .select,
+    #tab-products .section-header .btn,
+    #tab-qrcodes .section-header .btn { width: 100%; max-width: none !important; }
+  }
+
   .qr-card {
     background: var(--white);
     border: 1px solid var(--grey-200);
@@ -1318,13 +1358,32 @@
     </section>
   </main>
 
-  <!-- Mobile Bottom Nav for Admin -->
-  <nav class="bottom-nav no-print">
-    <button class="bottom-nav-item active" data-tab="overview" onclick="switchAdminTab('overview')"><span>Overview</span></button>
-    <button class="bottom-nav-item" data-tab="quotations" onclick="switchAdminTab('quotations')"><span>Quotes</span></button>
-    <button class="bottom-nav-item" data-tab="orders" onclick="switchAdminTab('orders')"><span>Orders</span></button>
-    <button class="bottom-nav-item" data-tab="products" onclick="switchAdminTab('products')"><span>Products</span></button>
-    <button class="bottom-nav-item" data-tab="qrcodes" onclick="switchAdminTab('qrcodes')"><span>QR</span></button>
+  <!-- Mobile Bottom Nav for Admin (All 6 Tabs with Icons) -->
+  <nav class="bottom-nav no-print admin-bottom-nav" aria-label="Admin Mobile Navigation">
+    <button class="bottom-nav-item active" data-tab="overview" onclick="switchAdminTab('overview')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="quotations" onclick="switchAdminTab('quotations')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Quotes</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="orders" onclick="switchAdminTab('orders')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Orders</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="products" onclick="switchAdminTab('products')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Products</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="qrcodes" onclick="switchAdminTab('qrcodes')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/></svg>
+      <span>QR</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="settings" onclick="switchAdminTab('settings')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
   </nav>
 
   <!-- Modal: Add/Edit Product -->
@@ -1468,7 +1527,7 @@
   }
 
   function buildQuotesTableHtml(list) {
-    return '<table><thead><tr>' +
+    const desktopHtml = '<div class="admin-desktop-table"><table><thead><tr>' +
       '<th>ID</th><th>Customer</th><th>Category / Design</th><th>Measurements</th><th>Price</th><th>Status</th><th>Action</th>' +
       '</tr></thead><tbody>' +
       list.map(q => {
@@ -1483,7 +1542,30 @@
           '<td><span class="badge ' + statusBadgeClass(q.Status) + '">' + esc(q.Status) + '</span></td>' +
           '<td><button class="btn btn-navy btn-sm" onclick="openQuoteReviewModal(\'' + esc(q.QuotationID) + '\')">Review / Quote</button></td>' +
         '</tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table></div>';
+
+    const mobileHtml = '<div class="admin-mobile-list">' +
+      list.map(q => {
+        const sizeStr = q.Width + ' x ' + q.Height + (q.Depth ? ' x ' + q.Depth : '') + ' ' + q.Unit + ' (Qty: ' + q.Quantity + ')';
+        const priceStr = q.FinalPrice ? '₹' + Number(q.FinalPrice).toLocaleString('en-IN') : (q.EstimatedPrice ? '~₹' + Number(q.EstimatedPrice).toLocaleString('en-IN') : 'Pending Quote');
+        return '<div class="admin-mobile-card">' +
+          '<div class="admin-mobile-card-top">' +
+            '<div><strong>' + esc(q.QuotationID) + '</strong> • <span style="font-size:12px;color:#64748B;">' + formatDate(q.CreatedAt) + '</span><div style="font-weight:700;font-size:15px;margin-top:2px;">' + esc(q.CustomerName) + '</div></div>' +
+            '<span class="badge ' + statusBadgeClass(q.Status) + '">' + esc(q.Status) + '</span>' +
+          '</div>' +
+          '<div class="admin-mobile-meta">' +
+            '<div><strong>Phone:</strong> <a href="tel:' + esc(q.Phone) + '" style="color:#2563EB;">' + esc(q.Phone) + '</a></div>' +
+            '<div><strong>Item:</strong> ' + esc(q.Category + ' (' + q.ProductID + ')') + '</div>' +
+            '<div><strong>Size:</strong> ' + esc(sizeStr) + '</div>' +
+            '<div><strong>Price:</strong> <strong>' + esc(priceStr) + '</strong></div>' +
+          '</div>' +
+          '<div class="admin-mobile-actions">' +
+            '<button class="btn btn-navy btn-sm" onclick="openQuoteReviewModal(\'' + esc(q.QuotationID) + '\')">Review / Quote</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+
+    return desktopHtml + mobileHtml;
   }
 
   function openQuoteReviewModal(quotationId) {
@@ -1615,7 +1697,7 @@
       return;
     }
 
-    wrap.innerHTML = '<table><thead><tr>' +
+    const desktopHtml = '<div class="admin-desktop-table"><table><thead><tr>' +
       '<th>Order ID</th><th>Customer</th><th>Product</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment</th><th>Status</th><th>Actions</th>' +
       '</tr></thead><tbody>' +
       orders.map(o => {
@@ -1633,7 +1715,32 @@
             '<a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="' + buildPaymentReminderWaUrl(o) + '">Remind</a>' +
           '</td>' +
         '</tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table></div>';
+
+    const mobileHtml = '<div class="admin-mobile-list">' +
+      orders.map(o => {
+        return '<div class="admin-mobile-card">' +
+          '<div class="admin-mobile-card-top">' +
+            '<div><strong>' + esc(o.OrderID) + '</strong> <span style="font-size:11px;color:#64748B;">(' + esc(o.QuotationID) + ')</span><div style="font-weight:700;font-size:15px;margin-top:2px;">' + esc(o.CustomerName) + '</div></div>' +
+            '<div style="text-align:right;"><span class="badge ' + payBadgeClass(o.PaymentStatus) + '">' + esc(o.PaymentStatus) + '</span></div>' +
+          '</div>' +
+          '<div class="admin-mobile-meta">' +
+            '<div>' + esc(o.ProductSummary) + '</div>' +
+            '<div><strong>Phone:</strong> <a href="tel:' + esc(o.Phone) + '" style="color:#2563EB;">' + esc(o.Phone) + '</a></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#F8FAFC;padding:8px;border-radius:8px;text-align:center;margin-bottom:10px;font-size:12px;">' +
+            '<div><div style="color:#64748B;font-size:10px;">TOTAL</div><strong>₹' + Number(o.TotalAmount || 0).toLocaleString('en-IN') + '</strong></div>' +
+            '<div><div style="color:#64748B;font-size:10px;">PAID</div><strong style="color:var(--green-600);">₹' + Number(o.PaidAmount || 0).toLocaleString('en-IN') + '</strong></div>' +
+            '<div><div style="color:#64748B;font-size:10px;">DUE</div><strong style="color:var(--red-600);">₹' + Number(o.RemainingAmount || 0).toLocaleString('en-IN') + '</strong></div>' +
+          '</div>' +
+          '<div class="admin-mobile-actions">' +
+            '<button class="btn btn-navy btn-sm" onclick="openPaymentModal(\'' + esc(o.OrderID) + '\')">Payments</button>' +
+            '<a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="' + buildPaymentReminderWaUrl(o) + '">Remind on WA</a>' +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+
+    wrap.innerHTML = desktopHtml + mobileHtml;
   }
 
   function openPaymentModal(orderId) {
@@ -1725,7 +1832,7 @@
     }
     grid.innerHTML = list.map(p =>
       '<div class="product-card">' +
-        '<div class="product-img-wrap"><img src="' + esc(p.ImageURL) + '" alt="' + esc(p.ProductName) + '"><span class="design-badge">' + esc(p.ProductID) + '</span></div>' +
+        '<div class="product-img-wrap"><img src="' + esc(p.ImageURL) + '" alt="' + esc(p.ProductName) + '" loading="lazy" onerror="if(this.src.indexOf(\'-1000x1000\')!==-1)this.src=this.src.replace(\'-1000x1000\',\'-500x500\');"><span class="design-badge">' + esc(p.ProductID) + '</span></div>' +
         '<div class="product-body">' +
           '<div class="product-cat">' + esc(p.Category) + '</div>' +
           '<h3 class="product-title">' + esc(p.ProductName) + '</h3>' +
